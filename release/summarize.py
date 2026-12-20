@@ -1,4 +1,8 @@
-import os, csv, statistics as stats, collections, pathlib
+import collections
+import csv
+import os
+import pathlib
+import statistics as stats
 
 root = pathlib.Path(os.environ.get("RESULTS", pathlib.Path(__file__).parent / "results"))
 
@@ -14,9 +18,7 @@ def summary():
         wr.writerow(
             "api model corpus engine n mb_s_q1 mb_s_median mb_s_q3 mb_s_iqr thread_median wall_loss_median_pct switches".split()
         )
-        pair.writerow(
-            "api model corpus numerator denominator n q1 median q3 wins".split()
-        )
+        pair.writerow("api model corpus numerator denominator n q1 median q3 wins".split())
         for api, n, eng in [
             ("native", 30, ["baseline", "ascii", "quicktok"]),
             ("python", 32, ["fringebpe", "tiktoken", "rs-bpe", "TokenDagger"]),
@@ -36,16 +38,13 @@ def summary():
                 rates = {}
                 for engine, d in group.items():
                     assert set(d) == set(range(n))
-                    assert set(
-                        collections.Counter(x["order"] for x in d.values()).values()
-                    ) == {n // len(eng)}
+                    assert set(collections.Counter(x["order"] for x in d.values()).values()) == {
+                        n // len(eng)
+                    }
 
                     def speed(col):
                         return [
-                            int(d[i]["bytes"])
-                            * int(d[i]["reps"])
-                            * 1000
-                            / int(d[i][col])
+                            int(d[i]["bytes"]) * int(d[i]["reps"]) * 1000 / int(d[i][col])
                             for i in range(n)
                         ]
 
@@ -66,8 +65,7 @@ def summary():
                                     stats.median(speed("cpu_ns")),
                                     100
                                     * stats.median(
-                                        1 - int(r["cpu_ns"]) / int(r["wall_ns"])
-                                        for r in d.values()
+                                        1 - int(r["cpu_ns"]) / int(r["wall_ns"]) for r in d.values()
                                     ),
                                 ]
                             ],

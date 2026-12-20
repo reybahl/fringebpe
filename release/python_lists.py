@@ -1,7 +1,17 @@
-import csv, gc, random, resource, sys, time
+import csv
+import gc
+import random
+import resource
+import sys
+import time
 from pathlib import Path
+
+import rs_bpe
+import tiktoken
+import tokendagger
 from workloads import pin, texts
-import fringebpe, tiktoken, tokendagger, rs_bpe
+
+import fringebpe
 
 cpu = pin()
 rng = random.Random(22120)
@@ -48,9 +58,7 @@ for name in ("cl100k_base", "o200k_base"):
         for engine, fn in funcs.items():
             result = fn(s)
             assert (
-                type(result) is list
-                and all(type(v) is int for v in result)
-                and result == expected
+                type(result) is list and all(type(v) is int for v in result) and result == expected
             ), (name, key, engine)
             assert fn(s) is not result
             reps[engine] = max(1, round(10000000 / (run(fn, s, 3)[0] / 3)))

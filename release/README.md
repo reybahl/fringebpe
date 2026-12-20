@@ -109,3 +109,7 @@ CPU=3 release/container.sh bash release/sanitize.sh
 ~~~
 
 For attribution, see [the prior-art audit](NOVELTY.md). The two most important precedents are Vieira et al.'s canonical-bigram conflict test and Jiang and Gong's ordered DFS intervals. The geometric index remains a candidate engineering contribution.
+
+### Current memory checks
+
+The archived logs above describe the measured release candidate. The current [sanitizer script](sanitize.sh) additionally runs [standalone C tests](../tests/native.c) with exact-size buffers and LeakSanitizer on exit. The [CPython ownership test](../tests/ownership.py) checks model and input reference counts, measures retained allocations after warmup, and invokes LeakSanitizer after model disposal and garbage collection while the interpreter is live. This isolates the extension from allocations retained during Python shutdown. The historical throughput measurements have not been regenerated for the maintenance changes.

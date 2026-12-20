@@ -1,10 +1,16 @@
 """Offline generator. Only generated .tkb files are needed at runtime."""
 
-import struct, sys, hashlib, array, itertools
+import array
+import base64
+import hashlib
+import struct
+import sys
 from pathlib import Path
-import unicodedata2 as ud
-from geometry import build
+
 import tiktoken
+import unicodedata2 as ud
+
+from geometry import build
 
 
 def classify(c):
@@ -50,10 +56,7 @@ def tiles(spans):
                 raw[end] |= (1 << (((b - 1) & 7) + 1)) - 1
 
         def intern(blob, size, d):
-            return [
-                d.setdefault(blob[i : i + size], len(d))
-                for i in range(0, len(blob), size)
-            ]
+            return [d.setdefault(blob[i : i + size], len(d)) for i in range(0, len(blob), size)]
 
         v = intern(bytes(raw), 8, masks)
         w = intern(struct.pack("<1024I", *v), 64, mid)
@@ -61,10 +64,10 @@ def tiles(spans):
     print("tiles", len(masks), len(mid), len(hi), max(rows), flush=True)
 
     def pack(d):
-        return array.array(
-            "H" if max(array.array("I", b"".join(d))) < 65536 else "I",
-            array.array("I", b"".join(d)),
-        ).tobytes()
+        indices = array.array("I", b"".join(d))
+        if max(indices) < 65536:
+            return array.array("H", indices).tobytes()
+        return indices.tobytes()
 
     return array.array("I", rows).tobytes(), pack(hi), pack(mid), b"".join(masks)
 
@@ -73,7 +76,6 @@ def trie(tok):
     # unique bases, occupied edge checked by low input byte, inherited best id
     children = [{}]
     best = [None]
-    prev = []
     for i, t in sorted(enumerate(tok), key=lambda x: len(x[1])):
         u = 0
         for c in t:
@@ -136,11 +138,12 @@ def trie(tok):
 
 def make(name, uc):
     tok, p, x, y, spans = build(name)
-    assert max(x + y) < 65536
+    # These are format constraints shared with the C suffix DP and tile reader.
+    if max(map(len, tok)) > 128 or max(x + y) >= 65536:
+        raise ValueError("vocabulary does not fit TKB2")
     root, edges, prev = trie(tok)
     meta = b"".join(
-        struct.pack("<HHI", x[i], y[i], (len(t) << 24) | prev[i])
-        for i, t in enumerate(tok)
+        struct.pack("<HHI", x[i], y[i], (len(t) << 24) | prev[i]) for i, t in enumerate(tok)
     )
     e = tiktoken.get_encoding(name)
     runs = array.array(
@@ -148,7 +151,14 @@ def make(name, uc):
     )
     data = bytearray(128)
     offsets = []
-    for section in (edges, meta, *tiles(spans), *uc, runs.tobytes()):
+    top, hi, mid, masks = tiles(spans)
+    if (
+        len(masks) // 8 > 65536
+        or len(mid) % 32
+        or len(hi) != (64 if name[0] == "o" else 32) * (max(array.array("I", top)) + 1)
+    ):
+        raise ValueError("incompatible TKB2 radix widths")
+    for section in (edges, meta, top, hi, mid, masks, *uc, runs.tobytes()):
         data.extend(bytes(-len(data) % 128))
         offsets.append(len(data))
         data.extend(section)
@@ -156,7 +166,7 @@ def make(name, uc):
     print(name, "total", len(data))
     path = Path("references", name + ".tiktoken")
     assert {
-        __import__("base64").b64decode(a): int(b)
+        base64.b64decode(a): int(b)
         for a, b in (line.split() for line in path.read_bytes().splitlines())
     } == e._mergeable_ranks
     struct.pack_into(
@@ -171,7 +181,7 @@ def make(name, uc):
         root,
         len(spans),
         *offsets,
-        hashlib.sha256(path.read_bytes()).digest()
+        hashlib.sha256(path.read_bytes()).digest(),
     )
     Path(name + ".tkb").write_bytes(data)
 

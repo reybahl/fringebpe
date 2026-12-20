@@ -46,3 +46,17 @@ Two candidate tokens can each be valid on their own and still conflict when plac
 The release candidate targets tiktoken 0.14.0. Both scanner builds passed the [Linux ASan and UBSan differential tests](release/results/final-sanitizers.log). The [matched benchmarks](release/README.md) compare Python lists separately from preallocated native buffers. They ran on one Apple M3 Pro using a pinned Linux virtual CPU. On source code, the two runs measured 1.39–1.47× quicktok throughput for o200k and 1.00–1.05× for cl100k.
 
 To fetch pinned benchmark inputs and reproduce the tests, benchmarks and profiles, run `CPU=3 release/reproduce.sh` with Git, curl, Python 3 and Docker. Choose a CPU ID available on your Linux host or VM.
+
+## Development checks
+
+Use Python 3.12 for the development tools. The C library builds independently.
+
+```sh
+uv sync --locked --inexact --python 3.12
+make quality
+TEST_CPYTHON=1 make test
+```
+
+`make quality` checks clang-format, strict C warnings, Clang's static analyzer, Ruff formatting and linting, and ty. It builds the CLI and CPython extension, then tests ownership and error paths. `make format` applies formatting and safe Ruff fixes. The differential suite uses the official tiktoken vocabularies and may download them on the first run.
+
+The [Linux sanitizer script](release/sanitize.sh) runs both scanner variants. It uses process-exit LeakSanitizer for a standalone C executable and a live leak check after releasing the Python models and collecting cycles. Reference-count and retained-memory tests complement the leak checks. The full differential suite runs under ASan and UBSan with exit-time leak detection disabled for the Python interpreter and third-party dependencies. See the [Docker instructions](release/README.md#linux-reproduction).

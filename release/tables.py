@@ -1,6 +1,7 @@
 """Render the complete matched comparisons from a summarize.py output."""
 
-import csv, os
+import csv
+import os
 from pathlib import Path
 
 p = Path(os.environ.get("RESULTS", Path(__file__).parent / "results" / "replication"))
@@ -28,11 +29,7 @@ for api in ("native", "python"):
     )
     print(
         "## "
-        + (
-            "Native preallocated IDs, 30 rounds"
-            if api == "native"
-            else "Python lists, 32 rounds"
-        )
+        + ("Native preallocated IDs, 30 rounds" if api == "native" else "Python lists, 32 rounds")
         + "\n"
     )
     for model in ("cl100k_base", "o200k_base"):
@@ -45,11 +42,7 @@ for api in ("native", "python"):
         print("| " + " | ".join(headers) + " |")
         print("|---|" + "---:|" * (len(headers) - 1))
         for k, title in names.items():
-            rs = [
-                r
-                for r in rows
-                if (r["api"], r["model"], r["corpus"]) == (api, model, k)
-            ]
+            rs = [r for r in rows if (r["api"], r["model"], r["corpus"]) == (api, model, k)]
             if not rs:
                 continue
             rates = {

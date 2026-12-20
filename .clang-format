@@ -1,0 +1,10 @@
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 100
+SortIncludes: Never
+AllowShortFunctionsOnASingleLine: InlineOnly
+InsertBraces: true
+SeparateDefinitionBlocks: Always
+StatementMacros:
+  - Py_BEGIN_ALLOW_THREADS
+  - Py_END_ALLOW_THREADS

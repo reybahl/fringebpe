@@ -1,14 +1,15 @@
 """Fetch three public SWE-agent traces. Keep only role/content histories in benchmarks."""
 
-import json, urllib.request as api, pathlib, hashlib
+import hashlib
+import json
+import pathlib
+import urllib.request as api
 
 root = pathlib.Path("references")
 pin = root / "swe-agent.json"
 if not pin.exists():
     tree = json.load(
-        api.urlopen(
-            "https://api.github.com/repos/SWE-agent/SWE-agent/git/trees/main?recursive=1"
-        )
+        api.urlopen("https://api.github.com/repos/SWE-agent/SWE-agent/git/trees/main?recursive=1")
     )
     paths = [
         i["path"]
@@ -34,10 +35,7 @@ for p in spec["files"]:
     if not path.exists():
         path.write_bytes(
             api.urlopen(
-                "https://raw.githubusercontent.com/SWE-agent/SWE-agent/"
-                + spec["sha"]
-                + "/"
-                + p
+                "https://raw.githubusercontent.com/SWE-agent/SWE-agent/" + spec["sha"] + "/" + p
             ).read()
         )
     data = json.loads(path.read_bytes())

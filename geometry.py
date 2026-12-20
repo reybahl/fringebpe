@@ -1,5 +1,4 @@
 from study import model
-import collections
 
 
 def order(p, side):
@@ -61,13 +60,13 @@ def build(name):
     area = 0
     for row in rows:
         union = []
-        for l, h in sorted(row):
-            if not union or union[-1] < l:
-                union.extend((l, h))
-            elif union[-1] < h:
-                union[-1] = h
+        for lo, hi in sorted(row):
+            if not union or union[-1] < lo:
+                union.extend((lo, hi))
+            elif union[-1] < hi:
+                union[-1] = hi
         key = tuple(union)
-        area += sum(h - l for l, h in zip(union[::2], union[1::2]))
+        area += sum(hi - lo for lo, hi in zip(union[::2], union[1::2]))
         if key not in dedup:
             dedup[key] = len(spans)
             spans.append(key)

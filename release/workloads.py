@@ -1,6 +1,11 @@
-from bench import corpora
+import hashlib
+import json
+import os
 from pathlib import Path
-import hashlib, json, os, tiktoken
+
+import tiktoken
+
+from bench import corpora
 
 
 def pin():

@@ -10,3 +10,6 @@ references/*
 *.zip
 .DS_Store
 release/results/replay/
+.ruff_cache/
+*.plist
+native-test

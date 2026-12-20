@@ -1,33 +1,74 @@
 CC = clang
-ARCH = -mcpu=native
+ARCH = $(if $(filter Darwin-arm64,$(shell uname -s)-$(shell uname -m)),-mcpu=native,-march=native)
 CFLAGS = -std=c11 -O3 -fPIC -Wall -Wextra -pedantic $(ARCH)
 PY = .venv/bin/python
-lab.so: bpe.c
-	$(CC) $(CFLAGS) -shared $< -o $@
-tables:
-	$(PY) generate.py
-test: lab.so
-	$(PY) check.py --unicode
-bench: lab.so
-	$(PY) bench.py
-%.so: bpe.c
-	$(CC) $(CFLAGS) -D$* -shared $< -o $@
-.PHONY: tables test bench
-driver: bpe.c driver.c bpe.h
-	$(CC) $(CFLAGS) bpe.c driver.c -o $@
-san: bpe.c driver.c bpe.h
-	$(CC) -std=c11 -O1 -g -fsanitize=address,undefined bpe.c driver.c -o $@
-WALK.so: walk.h
-lab.so: bpe.h
-ablate: lab.so WALK.so NO_GREEDY.so SCALAR.so NO_TWO.so NO_RUN.so
-	$(PY) ablate.py
-paired: lab.so SCALAR.so WALK.so
-	$(PY) paired.py
-.PHONY: ablate paired
-
 EXT = $(shell $(PY) -c 'import sysconfig;print(sysconfig.get_config_var("EXT_SUFFIX"))')
 INC = $(shell $(PY) -c 'import sysconfig;print(sysconfig.get_path("include"))')
 PYLINK = $(if $(filter Darwin,$(shell uname)),-bundle -undefined dynamic_lookup,-shared)
+NATIVE_SOURCES = $(wildcard *.c *.h release/*.cc release/*.c tests/*.c)
+STRICT = -std=c11 -I. -isystem "$(INC)" -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wstrict-prototypes -Werror
+ANALYZE = --analyze -Xanalyzer -analyzer-werror -Xanalyzer -analyzer-output=text
+TOOLS = .venv/bin
+
+lab.so: bpe.c bpe.h
+	$(CC) $(CFLAGS) -shared $< -o $@
+
+%.so: bpe.c bpe.h
+	$(CC) $(CFLAGS) -D$* -shared $< -o $@
+
+WALK.so: walk.h
+
+driver: bpe.c driver.c bpe.h
+	$(CC) $(CFLAGS) bpe.c driver.c -o $@
+
 python: bpe.c bpe.h release/pyfringe.c
-	$(CC) $(CFLAGS) -DASCII_DISPATCH $(EXTRA) $(PYLINK) -I. -I$(INC) bpe.c release/pyfringe.c -o fringebpe$(EXT)
-.PHONY: python
+	$(CC) $(CFLAGS) -DASCII_DISPATCH $(EXTRA) $(PYLINK) -I. -I"$(INC)" bpe.c release/pyfringe.c -o fringebpe$(EXT)
+
+tables:
+	$(PY) generate.py
+
+test: lab.so
+	$(PY) check.py --unicode
+
+native-test: bpe.c bpe.h tests/native.c
+	$(CC) $(CFLAGS) -UNDEBUG -DASCII_DISPATCH -I. bpe.c tests/native.c -o $@
+
+smoke: native-test driver python
+	./native-test
+	PYTHONPATH=. $(PY) tests/ownership.py
+	$(PY) -m unittest discover -s tests
+
+san: bpe.c driver.c bpe.h
+	$(CC) -std=c11 -O1 -g -fsanitize=address,undefined bpe.c driver.c -o $@
+
+# Developer targets use the locked toolchain installed by uv sync.
+format:
+	$(TOOLS)/clang-format -i $(NATIVE_SOURCES)
+	$(TOOLS)/ruff check --fix .
+	$(TOOLS)/ruff format .
+
+lint:
+	$(TOOLS)/clang-format --dry-run --Werror $(NATIVE_SOURCES)
+	$(TOOLS)/ruff format --check .
+	$(TOOLS)/ruff check .
+	$(TOOLS)/ty check
+	$(CC) $(STRICT) -fsyntax-only bpe.c driver.c tests/native.c release/pyfringe.c
+	$(CC) $(STRICT) -DASCII_DISPATCH -fsyntax-only bpe.c
+	$(CC) $(STRICT) -DSCALAR -fsyntax-only bpe.c
+
+analyze:
+	clang $(STRICT) $(ANALYZE) bpe.c driver.c release/pyfringe.c
+	clang $(STRICT) $(ANALYZE) -DASCII_DISPATCH bpe.c
+
+quality: lint analyze smoke
+
+bench: lab.so
+	$(PY) bench.py
+
+ablate: lab.so WALK.so NO_GREEDY.so SCALAR.so NO_TWO.so NO_RUN.so
+	$(PY) ablate.py
+
+paired: lab.so SCALAR.so WALK.so
+	$(PY) paired.py
+
+.PHONY: python tables test smoke format lint analyze quality bench ablate paired

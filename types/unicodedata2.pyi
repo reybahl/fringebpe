@@ -1,0 +1,3 @@
+unidata_version: str
+
+def category(chr: str, /) -> str: ...

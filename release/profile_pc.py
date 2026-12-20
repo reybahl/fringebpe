@@ -1,5 +1,9 @@
-import collections, subprocess, re, sys
+import collections
+import re
+import subprocess
+import sys
 from pathlib import Path
+
 from workloads import pin
 
 pin()
@@ -22,14 +26,10 @@ for name in ("cl100k_base", "o200k_base"):
             part = "other"
             for func, file in zip(stack[::2], stack[1::2]):
                 if "quicktok" in sys.argv:
-                    if any(
-                        f in func for f in ("is_valid_token_pair", "ivtp_", "pl_get")
-                    ):
+                    if any(f in func for f in ("is_valid_token_pair", "ivtp_", "pl_get")):
                         part = "compat"
                         break
-                    if any(
-                        f in func for f in ("next_match", "odd_lookup", "next_prefix")
-                    ):
+                    if any(f in func for f in ("next_match", "odd_lookup", "next_prefix")):
                         part = "trie"
                         break
                     if "pretok" in file or (
@@ -60,9 +60,7 @@ for name in ("cl100k_base", "o200k_base"):
                     "contract",
                     "letters",
                 ):
-                    part = {"compatible": "compat", "longest": "trie"}.get(
-                        func, "scanner"
-                    )
+                    part = {"compatible": "compat", "longest": "trie"}.get(func, "scanner")
                     break
                 if "/bpe.c:" in file:
                     line = src[int(file.split(":")[-1].split()[0]) - 1]
@@ -81,5 +79,5 @@ for name in ("cl100k_base", "o200k_base"):
                 for a in ("scanner", "trie", "compat", "emission", "other")
             ],
             sep=",",
-            flush=True
+            flush=True,
         )
