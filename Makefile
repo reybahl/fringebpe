@@ -28,7 +28,6 @@ paired: lab.so SCALAR.so WALK.so
 EXT = $(shell $(PY) -c 'import sysconfig;print(sysconfig.get_config_var("EXT_SUFFIX"))')
 INC = $(shell $(PY) -c 'import sysconfig;print(sysconfig.get_path("include"))')
 PYLINK = $(if $(filter Darwin,$(shell uname)),-bundle -undefined dynamic_lookup,-shared)
-python: fringebpe$(EXT)
-fringebpe$(EXT): bpe.c bpe.h release/pyfringe.c
-	$(CC) $(CFLAGS) -DASCII_DISPATCH $(EXTRA) $(PYLINK) -I. -I$(INC) bpe.c release/pyfringe.c -o $@
+python: bpe.c bpe.h release/pyfringe.c
+	$(CC) $(CFLAGS) -DASCII_DISPATCH $(EXTRA) $(PYLINK) -I. -I$(INC) bpe.c release/pyfringe.c -o fringebpe$(EXT)
 .PHONY: python
