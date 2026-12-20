@@ -2,7 +2,7 @@
 
 A zero-dependency C11 tokenizer for OpenAI’s `cl100k_base` and `o200k_base`. Encode UTF-8 text into token IDs, count tokens without allocating an output array, or reuse a committed prefix as a prompt grows.
 
-[Benchmarks](release/TABLES.md) · [Methodology and tests](release/README.md) · [Algorithm](RESEARCH.md) · [Prior art](release/NOVELTY.md)
+[Benchmarks on ARM and x86](release/results/scale/README.md) · [Methodology and tests](release/README.md) · [Algorithm](RESEARCH.md) · [Prior art](release/NOVELTY.md)
 
 ## Try it with Python
 
@@ -43,9 +43,13 @@ Two candidate tokens can each be valid on their own and still conflict when plac
 
 ## Evidence and limits
 
-The release candidate targets tiktoken 0.14.0. Both scanner builds passed the [Linux ASan and UBSan differential tests](release/results/final-sanitizers.log). The [matched benchmarks](release/README.md) compare Python lists separately from preallocated native buffers. They ran on one Apple M3 Pro using a pinned Linux virtual CPU. On source code, the two runs measured 1.39–1.47× quicktok throughput for o200k and 1.00–1.05× for cl100k.
+The release candidate targets tiktoken 0.14.0. Both scanner builds passed the [Linux ASan and UBSan differential tests](release/results/final-sanitizers.log). In [four 25 MB workloads](release/results/scale/README.md), FringeBPE encoded o200k agent histories at **1.35× quicktok throughput on an M3 Pro and 1.48× on an AMD EPYC 7763** with preallocated native buffers. Both machines used one pinned Linux virtual CPU. On the same data split into 32 Python-list calls, the medians were 5.31× and 5.21× tiktoken. The smallest native advantage was 1.02× on The Pile with cl100k on ARM.
 
-To fetch pinned benchmark inputs and reproduce the tests, benchmarks and profiles, run `CPU=3 release/reproduce.sh` with Git, curl, Python 3 and Docker. Choose a CPU ID available on your Linux host or VM.
+![Speedups on individual SWE-smith histories](release/results/scale/history-wins.svg)
+
+The [earlier small-buffer study](release/README.md) includes the scanner ablation, profiling and smaller test inputs.
+
+To rerun the large study, use `CPU=0 release/scale/measure.sh` with uv installed. To reproduce the earlier tests, benchmarks and profiles, run `CPU=3 release/reproduce.sh` with Git, curl, Python 3 and Docker. Choose a CPU ID available on your Linux host or VM.
 
 ## Development checks
 

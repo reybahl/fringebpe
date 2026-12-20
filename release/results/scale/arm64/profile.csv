@@ -1,0 +1,5 @@
+model,corpus,samples,scanner_pct,trie_pct,compat_pct,emission_pct,other_pct
+cl100k_base,pile,6513,34.48,49.12,1.66,2.04,12.7
+cl100k_base,agent,6566,49.66,31.71,2.06,2.44,14.13
+o200k_base,pile,6629,32.69,50.46,1.48,2.23,13.14
+o200k_base,agent,6612,52.75,29.05,2.16,2.68,13.35
