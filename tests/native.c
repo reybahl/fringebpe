@@ -1,6 +1,6 @@
 // Exercise the public C API with exact-size heap buffers so ASan can check
 // both ends without CPython's padding or the final partial page of an mmap.
-#include "bpe.h"
+#include "native.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -61,6 +61,10 @@ static void test_model(const char *path, uint32_t vocab, uint32_t eot) {
         test_input(model, s, n);
         free(s);
     }
+    const TestModel fixture = {model, (size_t)bytes, vocab, eot};
+    test_merges(&fixture);
+    test_scanner(&fixture);
+    test_streaming(&fixture);
     free(model);
     printf("Native ownership and bounds checks passed for %s\n", path);
 }

@@ -12,7 +12,7 @@ for variant in baseline ascii; do
   flag=""
   if [[ "$variant" = ascii ]]; then flag=-DASCII_DISPATCH; fi
   echo "$variant $(gcc -dumpfullversion) ASan+UBSan+LSan"
-  gcc "${flags[@]}" $flag -no-pie bpe.c tests/native.c -o native-test
+  gcc "${flags[@]}" $flag -no-pie -DFRINGEBPE_TEST bpe.c tests/*.c -o native-test
   ./native-test
   gcc "${flags[@]}" $flag -shared -fPIC bpe.c -o lab.so
   gcc "${flags[@]}" $flag -shared -fPIC $(python3-config --includes) bpe.c release/pyfringe.c -o "fringebpe$ext"

@@ -5,7 +5,8 @@ PY = .venv/bin/python
 EXT = $(shell $(PY) -c 'import sysconfig;print(sysconfig.get_config_var("EXT_SUFFIX"))')
 INC = $(shell $(PY) -c 'import sysconfig;print(sysconfig.get_path("include"))')
 PYLINK = $(if $(filter Darwin,$(shell uname)),-bundle -undefined dynamic_lookup,-shared)
-NATIVE_SOURCES = $(wildcard *.c *.h release/*.cc release/*.c tests/*.c)
+TEST_SOURCES = $(wildcard tests/*.c)
+NATIVE_SOURCES = $(wildcard *.c *.h release/*.cc release/*.c tests/*.h) $(TEST_SOURCES)
 STRICT = -std=c11 -I. -isystem "$(INC)" -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wstrict-prototypes -Werror
 ANALYZE = --analyze -Xanalyzer -analyzer-werror -Xanalyzer -analyzer-output=text
 TOOLS = .venv/bin
@@ -30,11 +31,13 @@ tables:
 test: lab.so
 	$(PY) check.py --unicode
 
-native-test: bpe.c bpe.h tests/native.c
-	$(CC) $(CFLAGS) -UNDEBUG -DASCII_DISPATCH -I. bpe.c tests/native.c -o $@
+native-test: bpe.c bpe.h tests/native.h $(TEST_SOURCES)
+	$(CC) $(CFLAGS) -UNDEBUG -DFRINGEBPE_TEST -DASCII_DISPATCH -I. bpe.c $(TEST_SOURCES) -o $@
 
-smoke: native-test driver python
+test-c: native-test
 	./native-test
+
+smoke: test-c driver python
 	PYTHONPATH=. $(PY) tests/ownership.py
 	$(PY) -m unittest discover -s tests
 
@@ -52,7 +55,7 @@ lint:
 	$(TOOLS)/ruff format --check .
 	$(TOOLS)/ruff check .
 	$(TOOLS)/ty check
-	$(CC) $(STRICT) -fsyntax-only bpe.c driver.c tests/native.c release/pyfringe.c
+	$(CC) $(STRICT) -fsyntax-only bpe.c driver.c $(TEST_SOURCES) release/pyfringe.c
 	$(CC) $(STRICT) -DASCII_DISPATCH -fsyntax-only bpe.c
 	$(CC) $(STRICT) -DSCALAR -fsyntax-only bpe.c
 
@@ -71,4 +74,4 @@ ablate: lab.so WALK.so NO_GREEDY.so SCALAR.so NO_TWO.so NO_RUN.so
 paired: lab.so SCALAR.so WALK.so
 	$(PY) paired.py
 
-.PHONY: python tables test smoke format lint analyze quality bench ablate paired
+.PHONY: python tables test test-c smoke format lint analyze quality bench ablate paired

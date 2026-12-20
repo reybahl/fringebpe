@@ -49,7 +49,9 @@ To fetch pinned benchmark inputs and reproduce the tests, benchmarks and profile
 
 ## Development checks
 
-Use Python 3.12 for the development tools. The C library builds independently.
+Run `make test-c` with a C11 compiler and the bundled models. It works offline without Python. The [reference encoder](tests/reference.c) rebuilds the vocabulary from one-byte trie edges and replays merges in priority order. It checks every vocabulary entry, every byte pair, and 50,000 sampled token pairs per model. The [scanner](tests/scanner.c) and [streaming](tests/streaming.c) suites check piece boundaries, special-token policies, and reuse across chunk boundaries.
+
+The Python suite compares results with official tiktoken independently of the bundled model data. Use Python 3.12 for the development tools.
 
 ```sh
 uv sync --locked --inexact --python 3.12

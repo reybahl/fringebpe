@@ -33,7 +33,7 @@ jobs:
           for scanner in "" "-DASCII_DISPATCH"; do
             gcc -std=c11 -O1 -g -march=native -I. -no-pie -fno-omit-frame-pointer \
               -fsanitize=address,undefined -fno-sanitize-recover=all \
-              $scanner tests/native.c bpe.c -o native-test
+              $scanner -DFRINGEBPE_TEST tests/*.c bpe.c -o native-test
             ./native-test
           done
       - name: Compare the C and CPython encoders with tiktoken

@@ -440,6 +440,14 @@ static inline const u8 *ascii_piece(Model m, const u8 *p, const u8 *e) {
 #define ascii_piece next_piece
 #endif
 
+#ifdef FRINGEBPE_TEST
+// A wrong split can still yield identical token IDs. Expose the endpoint
+// to the native tests only, without changing the public API or hot loop.
+size_t test_piece_length(const void *image, const uint8_t *s, size_t n) {
+    return n ? (size_t)(ascii_piece(view(image), s, s + n) - s) : 0;
+}
+#endif
+
 static const char *const specials[] = {"<|endoftext|>", "<|endofprompt|>", "<|fim_prefix|>",
                                        "<|fim_middle|>", "<|fim_suffix|>"};
 static const u32 ids[] = {100257, 100276, 100258, 100259, 100260};
