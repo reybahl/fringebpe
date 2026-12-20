@@ -1,0 +1,12 @@
+cl100k_base warm open+map+header us p50,p95 13.88 18.62
+cl100k_base 15000 streaming updates OK
+initial count,bytes,replayed bytes 100000 377937 73
+cl100k_base delta tokens,delta bytes,incremental us,full us,speedup 50 234 1.37 1248.14 911.1
+cl100k_base delta tokens,delta bytes,incremental us,full us,speedup 200 824 2.83 1267.49 447.9
+cl100k_base delta tokens,delta bytes,incremental us,full us,speedup 500 2106 6.18 1253.0 202.8
+o200k_base warm open+map+header us p50,p95 13.88 21.96
+o200k_base 15000 streaming updates OK
+initial count,bytes,replayed bytes 100000 375837 15
+o200k_base delta tokens,delta bytes,incremental us,full us,speedup 50 168 1.14 1468.97 1288.6
+o200k_base delta tokens,delta bytes,incremental us,full us,speedup 200 697 2.84 1467.9 516.9
+o200k_base delta tokens,delta bytes,incremental us,full us,speedup 500 1647 6.42 1572.71 245.0

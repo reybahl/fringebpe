@@ -1,0 +1,26 @@
+Linux 6.12.54-linuxkit aarch64 GNU/Linux
+gcc (Debian 12.2.0-14+deb12u1) 12.2.0
+g++ (Debian 12.2.0-14+deb12u1) 12.2.0
+pid 1's current affinity list: 3
+Python 3.12.16
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.22
+packaging==26.4
+pybind11==2.13.6
+regex==2026.12.19
+requests==2.34.2
+rs_bpe==0.1.0
+setuptools==84.2.1
+tiktoken==0.14.0
+tokendagger @ file:///tmp/td
+urllib3==2.8.1
+wheel==0.48.0
+2e786ce0aa2131bb06dcf5490e51f54dcd15872176fdc347a46349670d58a331  bpe.c
+488609c96a2d92858703af941a3cc901a2eeac05d46f8e8c3bcead392693b23f  bpe.h
+120cca05aa6f8a8d0eb1b8d1607e2c42c4f1159f88b7127895ce4cde6ca55337  release/pyfringe.c
+de1ff094f87507e17b3272c414e6c84b25545bacc7782f9c02708aa130a3ce09  release/native.cc
+6878b92773906c759064c75d7193058cec286ab0821efff9e92ca315348c3a14  release/python_lists.py
+2111a586f9ded50ec9415090d150670d79b0f1575f2855311e764d3abf31c852  references/quicktok/src/cabi.cpp
+b4007007594d8b5052c91ca31c118e856be2b9409e339ebbf2aa47b84f737011  references/quicktok/src/quicktok.cpp
+a4b034bf60d8abeb3d96d0a366aa03f18f1b42049997d5a54a6d6eb7539c4092  references/quicktok/src/trie2_mb.cpp

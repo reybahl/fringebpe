@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="688" height="352" viewBox="0 0 688 352" role="img" aria-labelledby="title desc">
+<title id="title">The conflict rectangle for a + a → aa</title>
+<desc id="desc">Vocabulary a, b, aa, ba, ab. In decreasing rank preorder the eligible left tokens are a and ba. The right tokens are a, ab and aa. The six blue cells conflict at rank one. Leftmost tie breaking preserves aa followed by a, and rejects a followed by aa.</desc>
+<style>
+text{font:14px system-ui,sans-serif;fill:#172d43}.h{font-weight:700;font-size:19px}.s{font-size:12px;fill:#425d70}.m{font:15px monospace}.b{fill:#075c73;font-weight:700}.g{fill:#11734d;font-weight:700}.line{fill:none;stroke:#a4b4c2}
+</style>
+<rect width="688" height="352" rx="14" fill="#f8fafc"/>
+<text x="22" y="30" class="h">One merge, one conflict rectangle</text>
+<text x="22" y="55">Merge order</text>
+<text x="125" y="55" class="m b">1  a+a → aa</text>
+<text x="293" y="55" class="m">2  b+a → ba</text>
+<text x="462" y="55" class="m">3  a+b → ab</text>
+<path d="M22 72H666M335 90V267M22 282H666" class="line"/>
+<text x="22" y="98" class="b">X · left token, right fringe</text>
+<text x="22" y="122" class="m">parent rank &gt; 1</text>
+<text x="22" y="146" class="m"><tspan class="b">[a  ba]</tspan>  aa  b  ab</text>
+<text x="22" y="184" class="b">Y · right token, left fringe</text>
+<text x="22" y="208" class="m">parent rank &gt;= 1</text>
+<text x="22" y="232" class="m"><tspan class="b">[a  ab  aa]</tspan>  b  ba</text>
+<text x="22" y="263" class="s">Preorder visits higher rank numbers first.</text>
+<g text-anchor="middle" class="m">
+<text x="538" y="96" class="s">Y · right token</text>
+<text x="455" y="119">a</text><text x="497" y="119">ab</text><text x="539" y="119">aa</text><text x="581" y="119">b</text><text x="623" y="119">ba</text>
+<text transform="translate(368 198) rotate(-90)" class="s">X · left token</text>
+<text x="409" y="145">a</text><text x="409" y="173">ba</text><text x="409" y="201">aa</text><text x="409" y="229">b</text><text x="409" y="257">ab</text>
+<rect x="434" y="126" width="210" height="140" fill="#fff"/>
+<rect x="434" y="126" width="126" height="56" fill="#b5e6f4"/>
+<path d="M434 126H644V266H434ZM476 126V266M518 126V266M560 126V266M602 126V266M434 154H644M434 182H644M434 210H644M434 238H644" class="line"/>
+<rect x="434" y="126" width="126" height="56" fill="none" stroke="#087395" stroke-width="2"/>
+<text x="539" y="145" class="b">×</text><text x="455" y="201" class="g">✓</text>
+</g>
+<text x="22" y="309" class="m b">×  a | aa → aa | a</text><text x="247" y="309">The crossing merge wins the tie on the right.</text>
+<text x="22" y="334" class="m g">✓  aa | a → aa | a</text><text x="247" y="334">The earlier internal merge wins on the left.</text>
+</svg>

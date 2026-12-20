@@ -1,0 +1,12 @@
+.venv/
+.scratch/
+__pycache__/
+*.so
+*.dSYM/
+driver
+san
+references/*
+!references/swe-agent.json
+*.zip
+.DS_Store
+release/results/replay/

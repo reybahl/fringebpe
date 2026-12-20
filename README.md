@@ -1,0 +1,48 @@
+# FringeBPE
+
+A zero-dependency C11 tokenizer for OpenAI’s `cl100k_base` and `o200k_base`. Encode UTF-8 text into token IDs, count tokens without allocating an output array, or reuse a committed prefix as a prompt grows.
+
+[Benchmarks](release/TABLES.md) · [Methodology and tests](release/README.md) · [Algorithm](RESEARCH.md) · [Prior art](release/NOVELTY.md)
+
+## Try it with Python
+
+The repository includes both compiled vocabularies. Building the extension requires a C compiler, Make, and CPython 3.10+ with development headers. Run these commands from the repository root.
+
+```sh
+make python PY=python3 CC=cc ARCH=
+python3 - <<'PY'
+from pathlib import Path
+from fringebpe import Encoder
+
+enc = Encoder(Path("o200k_base.tkb").read_bytes())
+text = "Hello, world!"
+ids = enc.encode_ordinary(text)
+print(ids)
+assert enc.count_ordinary(text) == len(ids)
+PY
+```
+
+The binding returns a fresh Python `list[int]`. It checks the model digest when you construct the encoder. Keep the encoder around for repeated calls. Use `encode_masks` for registered special tokens. The bit assignments are in [bpe.h](bpe.h).
+
+## Use the C core
+
+Compile [bpe.c](bpe.c) with `-std=c11 -O3 -DASCII_DISPATCH` and include [bpe.h](bpe.h). The core expects valid UTF-8 and a trusted, aligned, little-endian TKB2 image. Verify the [model hashes](models.sha256) before using files from another source.
+
+[driver.c](driver.c) shows how to map the model and provide caller-owned output storage on POSIX systems.
+
+```sh
+make driver CC=cc ARCH=-DASCII_DISPATCH
+./driver cl100k_base.tkb README.md count 1
+```
+
+## How it works
+
+Two candidate tokens can each be valid on their own and still conflict when placed side by side. FringeBPE compiles these conflicts into rectangles in two orderings of the vocabulary. A shared lookup table checks a join without replaying the merge history. When a greedy parse fails, a right-to-left pass recovers the exact segmentation.
+
+![One merge creates a rectangle of incompatible token pairs](release/rectangle.svg)
+
+## Evidence and limits
+
+The release candidate targets tiktoken 0.14.0. Both scanner builds passed the [Linux ASan and UBSan differential tests](release/results/final-sanitizers.log). The [matched benchmarks](release/README.md) compare Python lists separately from preallocated native buffers. They ran on one Apple M3 Pro using a pinned Linux virtual CPU. On source code, the two runs measured 1.39–1.47× quicktok throughput for o200k and 1.00–1.05× for cl100k.
+
+To fetch pinned benchmark inputs and reproduce the tests, benchmarks and profiles, run `CPU=3 release/reproduce.sh` with Git, curl, Python 3 and Docker. Choose a CPU ID available on your Linux host or VM.
