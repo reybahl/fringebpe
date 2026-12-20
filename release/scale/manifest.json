@@ -1,0 +1,27 @@
+{
+  "agent": {
+    "size": 25029776,
+    "docs": 249,
+    "distinct": 249,
+    "sha256": "8c415ec34ed0ac81f642ba8dd58f17c59d53e15d4a8c69db1bb2c78d20debde1",
+    "repositories": 120
+  },
+  "code": {
+    "size": 25062006,
+    "docs": 2505,
+    "distinct": 2505,
+    "sha256": "97279329836d65ecb0242d449472f91f466028ad6f2bf8f538b36541efdb224a"
+  },
+  "pile": {
+    "size": 25004193,
+    "docs": 4617,
+    "distinct": 4617,
+    "sha256": "88ea9dedf1b234967b29d0a4b25e60fea84887627564117223b4c27e98664160"
+  },
+  "crawl": {
+    "size": 25001954,
+    "docs": 3194,
+    "distinct": 3158,
+    "sha256": "42151ffae0a3bfa2ea4908e6bac090a71eb8b6fdab7cd58bb70841eb26bbcfba"
+  }
+}

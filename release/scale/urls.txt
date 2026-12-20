@@ -1,0 +1,4 @@
+pile https://huggingface.co/datasets/monology/pile-uncopyrighted/resolve/3be90335b66f24456a5d6659d9c8d208c0357119/train/00.jsonl.zst
+code https://huggingface.co/datasets/codeparrot/codeparrot-clean-valid/resolve/4db92d2ec0c1b4c41eeb439cfae16854511d9dcd/file-000000000054.json.gz
+crawl https://data.commoncrawl.org/crawl-data/CC-MAIN-2024-10/segments/1707947473347.0/wet/CC-MAIN-20240220211055-20240221001055-00000.warc.wet.gz
+agent https://huggingface.co/datasets/SWE-bench/SWE-smith-trajectories/resolve/08e109b4a59eaeebf80e4675cd125d42e7ac99a4/data/ticks-00000-of-00008.parquet
