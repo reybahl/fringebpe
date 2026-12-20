@@ -21,3 +21,4 @@ references/*
 **/*.so
 **/*.egg-info
 release/results
+!tests/

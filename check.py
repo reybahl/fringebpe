@@ -1,5 +1,13 @@
-import ctypes as C, mmap, random, tiktoken, sys, itertools, os
+import ctypes as C
+import itertools
+import mmap
+import os
+import random
+import sys
 from pathlib import Path
+from typing import Literal, overload
+
+import tiktoken
 
 NAMES = ["cl100k_base", "o200k_base"]
 SPECIAL = [
@@ -9,9 +17,6 @@ SPECIAL = [
     "<|fim_middle|>",
     "<|fim_suffix|>",
 ]
-I = C.c_uint32
-P = C.c_void_p
-Z = C.c_size_t
 
 
 class Lab:
@@ -22,25 +27,50 @@ class Lab:
 
             self.binding = fringebpe.Encoder(Path(name + ".tkb").read_bytes())
         self.lib = C.CDLL(path)
-        self.lib.tokenize.argtypes = [P, C.c_char_p, Z, P, I, I]
-        self.lib.tokenize.restype = Z
-        self.lib.raw_piece.argtypes = [P, C.c_char_p, Z, P]
-        self.lib.raw_piece.restype = Z
-        self.lib.pair_ok.argtypes = [P, I, I]
+        self.lib.tokenize.argtypes = [
+            C.c_void_p,
+            C.c_char_p,
+            C.c_size_t,
+            C.c_void_p,
+            C.c_uint32,
+            C.c_uint32,
+        ]
+        self.lib.tokenize.restype = C.c_size_t
+        self.lib.raw_piece.argtypes = [C.c_void_p, C.c_char_p, C.c_size_t, C.c_void_p]
+        self.lib.raw_piece.restype = C.c_size_t
+        self.lib.pair_ok.argtypes = [C.c_void_p, C.c_uint32, C.c_uint32]
         with open(name + ".tkb", "rb") as f:
             self.mapping = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_COPY)
         self.ptr = C.addressof(C.c_char.from_buffer(self.mapping))
         self.f = self.lib.tokenize
 
-    def encode(self, b, raw=False, allow=0, deny=0):
-        out = (I * len(b))()
+    def set_walk(self, pairs, size: int) -> None:
+        self.lib.set_walk.argtypes = [C.c_void_p, C.c_uint32]
+        self.lib.set_walk.restype = None
+        if pairs.itemsize != 4 or len(pairs) != 2 * size or size > 200000:
+            raise ValueError("invalid walk table")
+        self.lib.set_walk(pairs.buffer_info()[0], size)
+
+    @overload
+    def encode(
+        self, b: bytes, raw: bool = False, allow: int = 0, deny: Literal[0] = 0
+    ) -> list[int]: ...
+    @overload
+    def encode(
+        self, b: bytes, raw: bool = False, allow: int = 0, deny: int = 0
+    ) -> list[int] | None: ...
+
+    def encode(
+        self, b: bytes, raw: bool = False, allow: int = 0, deny: int = 0
+    ) -> list[int] | None:
+        out = (C.c_uint32 * len(b))()
         func = self.lib.raw_piece if raw else self.f
         args = [] if raw else [allow, deny]
         n = func(self.ptr, b, len(b), out, *args)
         assert n == func(self.ptr, b, len(b), None, *args)
         if self.binding is not None and not raw:
             s = b.decode()
-            if n == Z(-1).value:
+            if n == C.c_size_t(-1).value:
                 try:
                     self.binding.encode_masks(s, allow, deny)
                 except ValueError:
@@ -56,7 +86,8 @@ class Lab:
                 assert type(ids) is list and ids == out[:n]
                 if not (allow | deny):
                     assert self.binding.count_ordinary(s) == n
-        if n == Z(-1).value:
+        if n == C.c_size_t(-1).value:
+            assert deny and not raw
             return None
         assert n <= len(b)
         return out[:n]
@@ -82,9 +113,9 @@ def test(name):
     for _ in range(50000):
         a, b = rng.choices(vocab, k=2)
         check(a + b)
-        assert lab.lib.pair_ok(
-            lab.ptr, e._mergeable_ranks[a], e._mergeable_ranks[b]
-        ) == (raw(a + b) == [e._mergeable_ranks[a], e._mergeable_ranks[b]])
+        assert lab.lib.pair_ok(lab.ptr, e._mergeable_ranks[a], e._mergeable_ranks[b]) == (
+            raw(a + b) == [e._mergeable_ranks[a], e._mergeable_ranks[b]]
+        )
     for _ in range(5000):
         check(rng.randbytes(rng.randrange(1, 512)))
     for c in range(256):
@@ -97,15 +128,14 @@ def test(name):
         nonlocal count
         v = lab.encode(s.encode(), False, allow, deny)
         if allow | deny:
-            sets = lambda x: {
-                t
-                for i, t in enumerate(SPECIAL)
-                if x >> i & 1 and t in e.special_tokens_set
-            }
+
+            def sets(mask: int) -> set[str]:
+                return {
+                    t for i, t in enumerate(SPECIAL) if mask >> i & 1 and t in e.special_tokens_set
+                }
+
             try:
-                ref = e.encode(
-                    s, allowed_special=sets(allow), disallowed_special=sets(deny)
-                )
+                ref = e.encode(s, allowed_special=sets(allow), disallowed_special=sets(deny))
             except ValueError:
                 ref = None
         else:

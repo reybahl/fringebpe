@@ -1,6 +1,11 @@
-from check import Lab, NAMES, SPECIAL
+import concurrent.futures
+import random
 from pathlib import Path
-import random, tiktoken, fringebpe, concurrent.futures
+
+import tiktoken
+
+import fringebpe
+from check import NAMES, SPECIAL, Lab
 
 for bad in (b"", b"TKB2", b"\x00" * 6913280):
     try:
@@ -19,9 +24,7 @@ for name in NAMES:
     def check(s, mask=0):
         global count
         specials = {
-            t
-            for i, t in enumerate(SPECIAL)
-            if t in enc.special_tokens_set and mask >> i & 1
+            t for i, t in enumerate(SPECIAL) if t in enc.special_tokens_set and mask >> i & 1
         }
         ref = enc.encode(s, allowed_special=specials, disallowed_special=())
         got = lab.encode(s.encode(), allow=mask)
@@ -122,13 +125,14 @@ for name in NAMES:
         b = (b * rng.randrange(1, 15))[:1800]
         assert lab.encode(b, True) == enc._core_bpe.encode_single_piece(b)
     obj = lab.binding
+    assert obj is not None, "Set TEST_CPYTHON=1 to run the binding checks"
     for arg, typ in [
         (None, TypeError),
         (b"abc", TypeError),
         ("\ud800", UnicodeEncodeError),
     ]:
         try:
-            obj.encode_ordinary(arg)
+            obj.encode_ordinary(arg)  # ty: ignore[invalid-argument-type]  # exercise the C type check
         except typ:
             pass
         else:
@@ -137,9 +141,5 @@ for name in NAMES:
     want = enc.encode_ordinary(case)
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         for result in pool.map(obj.encode_ordinary, [case] * 32):
-            assert (
-                result == want
-                and type(result) is list
-                and all(type(i) is int for i in result)
-            )
+            assert result == want and type(result) is list and all(type(i) is int for i in result)
     print(name, count, "adversarial UTF-8 + 3000 raw + 32 threaded passed, seed", seed)

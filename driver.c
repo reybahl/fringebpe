@@ -1,52 +1,134 @@
-// POSIX benchmark driver. Use only with a trusted generated TKB2 file.
+// POSIX benchmark driver for trusted TKB2 images. Validate text before timing.
 #include "bpe.h"
+#include <errno.h>
 #include <fcntl.h>
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
-static const uint8_t *map_file(const char *path, size_t *n) {
+
+typedef struct {
+    void *data;
+    size_t size;
+} Mapping;
+
+static int map_file(const char *path, Mapping *mapping) {
     int fd = open(path, O_RDONLY);
-    struct stat st;
-    if (fd < 0 || fstat(fd, &st) || st.st_size < 1) {
+    if (fd < 0) {
         perror(path);
-        exit(2);
+        return 0;
     }
-    *n = (size_t)st.st_size;
-    void *p = mmap(NULL, *n, PROT_READ, MAP_PRIVATE, fd, 0);
-    close(fd);
+    struct stat st;
+    if (fstat(fd, &st) != 0) {
+        perror(path);
+        close(fd);
+        return 0;
+    }
+    if (st.st_size <= 0 || (uintmax_t)st.st_size > PTRDIFF_MAX) {
+        fprintf(stderr, "Expected a nonempty, addressable file: %s\n", path);
+        close(fd);
+        return 0;
+    }
+    size_t n = (size_t)st.st_size;
+    void *p = mmap(NULL, n, PROT_READ, MAP_PRIVATE, fd, 0);
     if (p == MAP_FAILED) {
-        perror("mmap");
-        exit(2);
+        perror(path);
+        close(fd);
+        return 0;
     }
-    return p;
+    close(fd);
+    *mapping = (Mapping){p, n};
+    return 1;
 }
+
+static int valid_utf8(const uint8_t *s, size_t n) {
+    for (size_t i = 0; i < n;) {
+        unsigned c = s[i++];
+        if (c < 0x80) {
+            continue;
+        }
+        if (c < 0xc2 || c > 0xf4) {
+            return 0;
+        }
+        size_t more = c < 0xe0 ? 1 : c < 0xf0 ? 2 : 3;
+        if (more > n - i) {
+            return 0;
+        }
+        // Exclude overlong forms, surrogate code points and values above U+10FFFF.
+        if ((c == 0xe0 && s[i] < 0xa0) || (c == 0xed && s[i] >= 0xa0) ||
+            (c == 0xf0 && s[i] < 0x90) || (c == 0xf4 && s[i] >= 0x90)) {
+            return 0;
+        }
+        for (size_t j = 0; j < more; j++) {
+            if ((s[i++] & 0xc0) != 0x80) {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+
 int main(int argc, char **argv) {
     if (argc != 5 || (strcmp(argv[3], "ids") && strcmp(argv[3], "count"))) {
         fprintf(stderr, "usage: driver model.tkb nonempty.txt ids|count iterations\n");
         return 2;
     }
-    size_t n, m;
-    const uint8_t *image = map_file(argv[1], &m), *s = map_file(argv[2], &n);
-    if (m < 128 || memcmp(image, "TKB2", 4) || ((const uint32_t *)image)[2] != m ||
-        n > SIZE_MAX / 4)
+    char *end;
+    errno = 0;
+    uintmax_t iterations = strtoumax(argv[4], &end, 10);
+    if (errno || *end || !iterations || iterations > SIZE_MAX || argv[4][0] < '0' ||
+        argv[4][0] > '9') {
+        fprintf(stderr, "Expected a positive iteration count\n");
         return 2;
-    int encode = !strcmp(argv[3], "ids");
-    uint32_t *out = encode ? malloc(n * sizeof(*out)) : NULL;
-    if (encode && !out)
-        return 2;
-    size_t k = strtoul(argv[4], NULL, 10), sum = 0;
-    for (size_t i = 0; i < k; i++) {
-        size_t z = tokenize(image, s, n, out, 0, 0);
-        sum += z;
-        if (encode && z)
-            sum += out[i % z];
     }
-    printf("bytes %zu iterations %zu checksum %zu\n", n, k, sum);
+
+    Mapping model = {0}, text = {0};
+    uint32_t *out = NULL;
+    int status = 2;
+    if (!map_file(argv[1], &model) || !map_file(argv[2], &text)) {
+        goto done;
+    }
+    const uint32_t *header = model.data;
+    if (model.size < 128 || memcmp(model.data, "TKB2", 4) || header[1] != 2 ||
+        header[2] != model.size) {
+        fprintf(stderr, "Expected a trusted TKB2 image\n");
+        goto done;
+    }
+    if (!valid_utf8(text.data, text.size)) {
+        fprintf(stderr, "Input must be valid UTF-8\n");
+        goto done;
+    }
+    if (!strcmp(argv[3], "ids")) {
+        if (text.size > SIZE_MAX / sizeof(*out)) {
+            goto done;
+        }
+        out = malloc(text.size * sizeof(*out));
+        if (!out) {
+            perror("malloc");
+            goto done;
+        }
+    }
+
+    size_t sum = 0;
+    for (size_t i = 0; i < (size_t)iterations; i++) {
+        size_t count = tokenize(model.data, text.data, text.size, out, 0, 0);
+        sum += count;
+        if (out && count) {
+            sum += out[i % count];
+        }
+    }
+    printf("bytes %zu iterations %zu checksum %zu\n", text.size, (size_t)iterations, sum);
+    status = 0;
+done:
     free(out);
-    munmap((void *)s, n);
-    munmap((void *)image, m);
-    return 0;
+    if (text.size) {
+        munmap(text.data, text.size);
+    }
+    if (model.size) {
+        munmap(model.data, model.size);
+    }
+    return status;
 }

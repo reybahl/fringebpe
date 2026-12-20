@@ -1,15 +1,20 @@
-from bench import *
-from study import model
+import itertools
 from array import array
+
+import tiktoken
+
+from bench import corpora, speed
+from check import NAMES, Lab
+from study import model
 
 
 def run(name):
     e = tiktoken.get_encoding(name)
     variants = ["lab", "WALK", "NO_TWO", "NO_RUN", "NO_GREEDY", "SCALAR"]
     labs = [Lab(name, "./" + k + ".so") for k in variants]
-    tok, p = model(name)
+    _, p = model(name)
     pairs = array("I", itertools.chain.from_iterable(p))
-    labs[1].lib.set_walk(P(pairs.buffer_info()[0]), len(p))
+    labs[1].set_walk(pairs, len(p))
     if name == NAMES[0]:
         print("name,corpus," + ",".join(variants))
     for key, s in corpora().items():

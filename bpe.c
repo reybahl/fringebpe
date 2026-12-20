@@ -14,20 +14,31 @@
 typedef uint8_t u8;
 typedef uint16_t u16;
 typedef uint32_t u32;
+
+// TKB2 stores length in the high byte and a terminal index in the low 24 bits.
+// Both supported models have a maximum token length of 128 bytes.
+enum { MAX_TOKEN_BYTES = 128, RING_MASK = MAX_TOKEN_BYTES - 1, ID_MASK = 0xffffff };
+
+_Static_assert((MAX_TOKEN_BYTES & RING_MASK) == 0, "suffix ring size must be a power of two");
+
 typedef struct {
     char magic[4];
     u32 version, bytes, vocab, o, root, rows;
     u32 trie, meta, top, hi, mid, masks, pages, classes, runs;
     u8 digest[32], reserved[32];
 } Header;
+
 typedef struct {
     u32 tag_base, best1;
 } Edge;
+
 typedef struct {
     u16 row, col;
     u32 shorter_len;
 } Token;
+
 _Static_assert(sizeof(Header) == 128 && sizeof(Edge) == 8 && sizeof(Token) == 8, "disk ABI");
+
 typedef struct {
     const Header *h;
     const Edge *trie;
@@ -40,6 +51,7 @@ typedef struct {
     const u8 *classes;
     const u32 *runs;
 } Model;
+
 static inline Model view(const void *data) {
     const Header *h = data;
     const u8 *b = data;
@@ -58,6 +70,7 @@ static inline Model view(const void *data) {
 #include "walk.h"
 #else
 static inline int compatible(Model m, u32 a, u32 b) {
+    // Split the column into 2/4/4/6 bits. Each leaf bit marks a conflict.
     u32 x = m.tok[a].row, y = m.tok[b].col;
     u32 t = m.top[4 * x + (y >> 14)];
     u32 h = 16 * t + ((y >> 10) & 15);
@@ -66,7 +79,11 @@ static inline int compatible(Model m, u32 a, u32 b) {
     return !((m.masks[leaf] >> (y & 63)) & 1);
 }
 #endif
-int pair_ok(const void *data, u32 a, u32 b) { return compatible(view(data), a, b); }
+int pair_ok(const void *data, u32 a, u32 b) {
+    Model m = view(data);
+    return a < m.h->vocab && b < m.h->vocab && compatible(m, a, b);
+}
+
 static inline u32 longest(Model m, const u8 *s, const u8 *end) {
     Edge e;
 #ifndef NO_TWO
@@ -80,13 +97,17 @@ static inline u32 longest(Model m, const u8 *s, const u8 *end) {
     while ((e.tag_base >> 8) && s < end) {
         u8 c = *s++;
         Edge next = m.trie[(e.tag_base >> 8) + c];
-        if ((u8)next.tag_base != c || !next.best1)
+        if ((u8)next.tag_base != c || !next.best1) {
             break;
+        }
         e = next;
     }
     return e.best1 - 1;
 }
-static inline u32 length(Model m, u32 id) { return m.tok[id].shorter_len >> 24; }
+
+static inline u32 length(Model m, u32 id) {
+    return m.tok[id].shorter_len >> 24;
+}
 
 // Exact right-to-left DP. Record only the first id and count of 128 suffixes.
 // Output doubles as choice scratch. Compaction moves only to lower addresses.
@@ -94,26 +115,32 @@ typedef struct {
     size_t count;
     u32 id;
 } State;
+
 static size_t suffix_dp(Model m, const u8 *s, size_t n, u32 *out, u32 *first) {
-    State ring[128];
+    // Every caller supplies a nonempty slice. The repetition path retains
+    // at least two maximum-length tokens. Read a wrapped slot before writing.
+    assert(n > 0);
+    State ring[MAX_TOKEN_BYTES];
     for (size_t i = n; i--;) {
-        u32 id = longest(m, s + i, s + n) & 0xffffff;
+        u32 id = longest(m, s + i, s + n) & ID_MASK;
         for (;;) {
-            u32 l = length(m, id);
-            size_t j = i + l;
-            if (j == n || compatible(m, id, ring[j & 127].id)) {
-                size_t k = j == n ? 1 : 1 + ring[j & 127].count;
-                ring[i & 127] = (State){k, id};
-                if (out)
+            u32 width = length(m, id);
+            size_t j = i + width;
+            if (j == n || compatible(m, id, ring[j & RING_MASK].id)) {
+                size_t k = j == n ? 1 : 1 + ring[j & RING_MASK].count;
+                ring[i & RING_MASK] = (State){k, id};
+                if (out) {
                     out[i] = id;
+                }
                 break;
             }
-            assert(l > 1);
-            id = m.tok[id].shorter_len & 0xffffff;
+            assert(width > 1);
+            id = m.tok[id].shorter_len & ID_MASK;
         }
     }
-    if (first)
+    if (first) {
         *first = ring[0].id;
+    }
     if (out) {
         for (size_t i = 0, k = 0; i < n;) {
             u32 id = out[i];
@@ -126,32 +153,37 @@ static size_t suffix_dp(Model m, const u8 *s, size_t n, u32 *out, u32 *first) {
 
 static inline size_t piece(Model m, const u8 *s, size_t n, u32 *out) {
 #ifndef NO_RUN
-    if (n >= 512 && s[0] == s[1] && !memcmp(s, s + 1, n - 1)) {
-        u32 id = m.runs[*s], l = length(m, id), head;
-        size_t reps = (n - 256) / l, tail = n - reps * l;
-        size_t cnt = suffix_dp(m, s + reps * l, tail, out ? out + reps : NULL, &head);
+    if (n >= 4 * MAX_TOKEN_BYTES && s[0] == s[1] && !memcmp(s, s + 1, n - 1)) {
+        u32 id = m.runs[*s], width = length(m, id), head;
+        size_t reps = (n - 2 * MAX_TOKEN_BYTES) / width, tail = n - reps * width;
+        size_t cnt = suffix_dp(m, s + reps * width, tail, out ? out + reps : NULL, &head);
         if (compatible(m, id, id) && compatible(m, id, head)) {
-            if (out)
-                for (size_t i = 0; i < reps; i++)
+            if (out) {
+                for (size_t i = 0; i < reps; i++) {
                     out[i] = id;
+                }
+            }
             return reps + cnt;
         }
     }
 #endif
 #ifndef NO_GREEDY
     const u8 *p = s, *end = s + n;
-    u32 hit = longest(m, p, end), a = hit & 0xffffff;
-    if (out)
+    u32 hit = longest(m, p, end), a = hit & ID_MASK;
+    if (out) {
         out[0] = a;
+    }
     p += hit >> 24;
     size_t k = 1;
     while (p < end) {
         hit = longest(m, p, end);
-        u32 b = hit & 0xffffff;
-        if (!compatible(m, a, b))
+        u32 b = hit & ID_MASK;
+        if (!compatible(m, a, b)) {
             return suffix_dp(m, s, n, out, NULL);
-        if (out)
+        }
+        if (out) {
             out[k] = b;
+        }
         k++;
         p += hit >> 24;
         a = b;
@@ -161,11 +193,13 @@ static inline size_t piece(Model m, const u8 *s, size_t n, u32 *out) {
     return suffix_dp(m, s, n, out, NULL);
 #endif
 }
+
 size_t raw_piece(const void *data, const u8 *s, size_t n, u32 *out) {
     return n ? piece(view(data), s, n, out) : 0;
 }
 
 enum { L = 1, N = 2, W = 4, U = 8, D = 16, NL = 32 };
+
 static inline unsigned cls(Model m, const u8 *p, unsigned *len) {
     unsigned c = *p;
     if (c < 128) {
@@ -174,30 +208,36 @@ static inline unsigned cls(Model m, const u8 *p, unsigned *len) {
     }
     unsigned n = c < 224 ? 2 : c < 240 ? 3 : 4;
     c &= 127 >> n;
-    for (unsigned i = 1; i < n; i++)
+    for (unsigned i = 1; i < n; i++) {
         c = c * 64 + (p[i] & 63);
+    }
     *len = n;
     return m.classes[m.pages[c >> 8] * 256 + (c & 255)];
 }
+
 // Vector skipping only for complete in-bounds homogeneous blocks.
 static inline const u8 *letters(const u8 *p, const u8 *e, unsigned mask) {
 #if defined(__aarch64__) && !defined(SCALAR)
     while (e - p >= 16) {
         uint8x16_t v = vld1q_u8(p);
-        if (mask == L)
+        if (mask == L) {
             v = vorrq_u8(v, vdupq_n_u8(32));
-        if (vmaxvq_u8(vsubq_u8(v, vdupq_n_u8(mask == U ? 'A' : 'a'))) >= 26)
+        }
+        if (vmaxvq_u8(vsubq_u8(v, vdupq_n_u8(mask == U ? 'A' : 'a'))) >= 26) {
             break;
+        }
         p += 16;
     }
 #elif defined(__AVX2__) && !defined(SCALAR)
     while (e - p >= 32) {
         __m256i v = _mm256_loadu_si256((const __m256i *)p);
-        if (mask == L)
+        if (mask == L) {
             v = _mm256_or_si256(v, _mm256_set1_epi8(32));
+        }
         __m256i d = _mm256_sub_epi8(v, _mm256_set1_epi8(mask == U ? 'A' : 'a'));
-        if (!_mm256_testz_si256(_mm256_subs_epu8(d, _mm256_set1_epi8(25)), _mm256_set1_epi8(-1)))
+        if (!_mm256_testz_si256(_mm256_subs_epu8(d, _mm256_set1_epi8(25)), _mm256_set1_epi8(-1))) {
             break;
+        }
         p += 32;
     }
 #else
@@ -206,140 +246,178 @@ static inline const u8 *letters(const u8 *p, const u8 *e, unsigned mask) {
 #endif
     return p;
 }
+
 static inline const u8 *run(Model m, const u8 *p, const u8 *e, unsigned mask) {
     while (p < e) {
         p = letters(p, e, mask);
-        while (p < e && *p < 128 && (m.classes[*p] & mask))
+        while (p < e && *p < 128 && (m.classes[*p] & mask)) {
             p++;
-        if (p == e || *p < 128)
+        }
+        if (p == e || *p < 128) {
             break;
-        unsigned l;
-        if (!(cls(m, p, &l) & mask))
+        }
+        unsigned width;
+        if (!(cls(m, p, &width) & mask)) {
             break;
-        p += l;
+        }
+        p += width;
     }
     return p;
 }
+
 static inline const u8 *contract(const u8 *p, const u8 *e) {
-    if (e - p < 2 || *p != 39)
+    if (e - p < 2 || *p != 39) {
         return p;
+    }
     unsigned a = p[1] | 32;
-    if (a == 's' || a == 'd' || a == 'm' || a == 't')
+    if (a == 's' || a == 'd' || a == 'm' || a == 't') {
         return p + 2;
+    }
     if (e - p >= 3) {
         unsigned b = p[2] | 32;
         if ((a == 'l' && b == 'l') || ((a == 'v' || a == 'r') && b == 'e') ||
-            (p[1] == 0xc5 && p[2] == 0xbf))
+            (p[1] == 0xc5 && p[2] == 0xbf)) {
             return p + 3;
+        }
     }
     return p;
 }
+
 // First branch U*D+ and fallback U+D*. Remember last U intersection D.
 static inline const u8 *word(Model m, const u8 *p, const u8 *e, const u8 **fallback) {
     const u8 *q = p, *both = NULL;
     while (q < e) {
         q = letters(q, e, U);
-        while (q < e && (unsigned)(*q - 'A') < 26)
+        while (q < e && (unsigned)(*q - 'A') < 26) {
             q++;
-        if (q == e || *q < 128)
+        }
+        if (q == e || *q < 128) {
             break;
-        unsigned l, f = cls(m, q, &l);
-        if (!(f & U))
+        }
+        unsigned width, f = cls(m, q, &width);
+        if (!(f & U)) {
             break;
-        q += l;
-        if (f & D)
+        }
+        q += width;
+        if (f & D) {
             both = q;
+        }
     }
     const u8 *r = run(m, q, e, D);
-    if (q != p && !*fallback)
+    if (q != p && !*fallback) {
         *fallback = r;
+    }
     return r != q ? r : both;
 }
+
 static inline const u8 *next_piece(Model m, const u8 *p, const u8 *e) {
-    unsigned l, f = cls(m, p, &l);
+    unsigned width, f = cls(m, p, &width);
     if (f & N) {
-        const u8 *q = p + l;
-        for (int i = 1; i < 3 && q < e && (cls(m, q, &l) & N); i++)
-            q += l;
+        const u8 *q = p + width;
+        for (int i = 1; i < 3 && q < e && (cls(m, q, &width) & N); i++) {
+            q += width;
+        }
         return q;
     }
-    const u8 *start = p + ((f & (NL | L)) ? 0 : l);
+    // A nonletter can prefix a word. Marks can also begin an o200k word
+    // themselves, so try the unprefixed alternative before the fallback.
+    const u8 *start = p + ((f & (NL | L)) ? 0 : width);
     if (!m.h->o) {
         const u8 *c = contract(p, e);
-        if (c != p)
+        if (c != p) {
             return c;
+        }
         const u8 *r = run(m, start, e, L);
-        if (r != start)
+        if (r != start) {
             return r;
+        }
     } else {
         const u8 *alt = NULL, *r = word(m, start, e, &alt);
-        if (!r && start != p && (f & (U | D)))
+        if (!r && start != p && (f & (U | D))) {
             r = word(m, p, e, &alt);
-        if (r || alt)
+        }
+        if (r || alt) {
             return contract(r ? r : alt, e);
+        }
     }
     const u8 *q = p + (*p == ' '), *a = q;
-    while (q < e && !(cls(m, q, &l) & (L | N | W)))
-        q += l;
+    while (q < e && !(cls(m, q, &width) & (L | N | W))) {
+        q += width;
+    }
     if (q > a) {
-        while (q < e && (*q == 10 || *q == 13 || (m.h->o && *q == '/')))
+        while (q < e && (*q == 10 || *q == 13 || (m.h->o && *q == '/'))) {
             q++;
+        }
         return q;
     }
     q = p;
     const u8 *nl = NULL, *last = p;
-    while (q < e && ((f = cls(m, q, &l)) & W)) {
+    while (q < e && ((f = cls(m, q, &width)) & W)) {
         last = q;
-        q += l;
-        if (f & NL)
+        q += width;
+        if (f & NL) {
             nl = q;
+        }
     }
     assert(q > p);
-    if (!m.h->o && q == e)
+    // cl100k gives trailing whitespace priority over its newline rule.
+    // Otherwise leave one scalar before a nonspace for the next piece.
+    if (!m.h->o && q == e) {
         return q;
-    if (nl)
+    }
+    if (nl) {
         return nl;
+    }
     return q == e || last == p ? q : last;
 }
-// Short ASCII pieces dominate the held-out code and trace workloads. Decide
+
+// Short ASCII pieces dominate the code and trace workloads. Decide
 // them without running the overlapping Unicode word alternatives. If an
 // unclassified byte can affect the match, restart at the original boundary.
 #ifdef ASCII_DISPATCH
 static inline const u8 *ascii_piece(Model m, const u8 *p, const u8 *e) {
-    if (*p >= 128)
+    if (*p >= 128) {
         return next_piece(m, p, e);
+    }
     const u8 *c = m.classes;
     unsigned f = c[*p];
     if (f & N) {
         const u8 *q = p + 1;
-        while (q < e && q - p < 3 && (unsigned)(*q - '0') < 10)
+        while (q < e && q - p < 3 && (unsigned)(*q - '0') < 10) {
             ++q;
-        if (q == e || q - p == 3 || *q < 128)
+        }
+        if (q == e || q - p == 3 || *q < 128) {
             return q;
+        }
         return next_piece(m, p, e);
     }
     if (!m.h->o && *p == 39) {
         const u8 *q = contract(p, e);
-        if (q != p)
+        if (q != p) {
             return q;
+        }
     }
     if (!(f & NL)) {
         const u8 *q = p + !(f & L);
-        if (q < e && *q >= 128)
+        if (q < e && *q >= 128) {
             return next_piece(m, p, e);
+        }
         if (q < e && (c[*q] & L)) {
             if (m.h->o) {
-                while (q < e && (unsigned)(*q - 'A') < 26)
+                while (q < e && (unsigned)(*q - 'A') < 26) {
                     ++q;
-                while (q < e && (unsigned)(*q - 'a') < 26)
+                }
+                while (q < e && (unsigned)(*q - 'a') < 26) {
                     ++q;
+                }
             } else {
                 do {
                     ++q;
                 } while (q < e && (unsigned)((*q | 32) - 'a') < 26);
             }
-            if (q == e || *q < 128)
+            if (q == e || *q < 128) {
                 return m.h->o ? contract(q, e) : q;
+            }
             return next_piece(m, p, e);
         }
         q = p + (*p == ' ');
@@ -347,10 +425,12 @@ static inline const u8 *ascii_piece(Model m, const u8 *p, const u8 *e) {
             do {
                 ++q;
             } while (q < e && *q < 128 && !(c[*q] & (W | L | N)));
-            if (q < e && *q >= 128)
+            if (q < e && *q >= 128) {
                 return next_piece(m, p, e);
-            while (q < e && (*q == 10 || *q == 13 || (m.h->o && *q == '/')))
+            }
+            while (q < e && (*q == 10 || *q == 13 || (m.h->o && *q == '/'))) {
                 ++q;
+            }
             return q;
         }
     }
@@ -363,8 +443,12 @@ static inline const u8 *ascii_piece(Model m, const u8 *p, const u8 *e) {
 static const char *const specials[] = {"<|endoftext|>", "<|endofprompt|>", "<|fim_prefix|>",
                                        "<|fim_middle|>", "<|fim_suffix|>"};
 static const u32 ids[] = {100257, 100276, 100258, 100259, 100260};
+
 // Masks in the order above. SIZE_MAX signals a forbidden literal, ignore output.
 size_t tokenize(const void *data, const u8 *s, size_t n, u32 *out, u32 allow, u32 deny) {
+    if (!n) {
+        return 0;
+    }
     Model m = view(data);
     size_t count = 0;
     const u8 *end = s + n;
@@ -376,20 +460,23 @@ size_t tokenize(const void *data, const u8 *s, size_t n, u32 *out, u32 allow, u3
             const u8 *q = s;
             while ((q = memchr(q, '<', (size_t)(end - q))) != NULL) {
                 for (unsigned i = 0; i < (m.h->o ? 2u : 5u); i++) {
-                    if (!((allow | deny) & (1u << i)))
+                    if (!((allow | deny) & (1u << i))) {
                         continue;
+                    }
                     size_t k = strlen(specials[i]);
                     if ((size_t)(end - q) >= k && !memcmp(q, specials[i], k)) {
-                        if (deny & (1u << i))
+                        if (deny & (1u << i)) {
                             return SIZE_MAX;
+                        }
                         match = i;
                         stop = q;
                         width = k;
                         break;
                     }
                 }
-                if (width)
+                if (width) {
                     break;
+                }
                 q++;
             }
         }
@@ -399,8 +486,9 @@ size_t tokenize(const void *data, const u8 *s, size_t n, u32 *out, u32 allow, u3
             s = q;
         }
         if (width) {
-            if (out)
+            if (out) {
                 out[count] = m.h->o ? (match ? 200018 : 199999) : ids[match];
+            }
             count++;
             s += width;
         }
@@ -414,24 +502,33 @@ size_t stable_cut(const u8 *s, size_t n) {
     for (size_t i = n; i > 1;) {
         --i;
         unsigned a = s[i - 1], b = s[i];
-        if (b >= 128)
+        if (b >= 128) {
             continue;
-        if ((a - '0') < 10 && (b - '0') >= 10)
+        }
+        if ((a - '0') < 10 && (b - '0') >= 10) {
             return i;
-        if ((a == 10 || a == 13) && b != '/' && b != ' ' && (b - 9) > 4)
+        }
+        if ((a == 10 || a == 13) && b != '/' && b != ' ' && (b - 9) > 4) {
             return i;
+        }
     }
     return 0;
 }
+
 // Call on bytes from the previous cut through the end of the new text.
 // Add the old committed count to both returned counts. Input keeps guard byte.
 size_t advance(const void *data, const u8 *s, size_t n, u32 allow, u32 deny, size_t *cut,
                size_t *committed) {
+    if (!n) {
+        *cut = *committed = 0;
+        return 0;
+    }
     size_t p = stable_cut(s, n);
     size_t left = tokenize(data, s, p, NULL, allow, deny);
     size_t tail = tokenize(data, s + p, n - p, NULL, allow, deny);
-    if (left == SIZE_MAX || tail == SIZE_MAX)
+    if (left == SIZE_MAX || tail == SIZE_MAX) {
         return SIZE_MAX;
+    }
     *cut = p;
     *committed = left;
     return left + tail;

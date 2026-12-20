@@ -1,13 +1,20 @@
-from check import *
+import ctypes as C
+import mmap
+import random
+from pathlib import Path
 from statistics import median
 from time import perf_counter_ns as tick
+
+import tiktoken
+
+from check import NAMES, SPECIAL, Lab
 
 
 def micros(fn, n):
     times = []
-    for i in range(11):
+    for _i in range(11):
         start = tick()
-        for j in range(n):
+        for _j in range(n):
             fn()
         times.append((tick() - start) / n / 1000)
     return round(median(times), 2)
@@ -15,7 +22,7 @@ def micros(fn, n):
 
 def mapping(name):
     trials = []
-    for i in range(301):
+    for _i in range(301):
         t = tick()
         with open(name + ".tkb", "rb") as stream:
             m = mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ)
@@ -34,24 +41,30 @@ def run(name):
     e = tiktoken.get_encoding(name)
     lab = Lab(name)
     adv = lab.lib.advance
-    adv.argtypes = [P, C.c_char_p, Z, I, I, P, P]
-    adv.restype = Z
-    cut, pre = Z(), Z()
+    adv.argtypes = [
+        C.c_void_p,
+        C.c_char_p,
+        C.c_size_t,
+        C.c_uint32,
+        C.c_uint32,
+        C.c_void_p,
+        C.c_void_p,
+    ]
+    adv.restype = C.c_size_t
+    cut, pre = C.c_size_t(), C.c_size_t()
 
     def update(b, allow=0):
         return adv(lab.ptr, b, len(b), allow, 0, C.byref(cut), C.byref(pre))
 
     rng = random.Random(456)
-    for k in range(2500):
+    for _ in range(2500):
         s = ""
         off = 0
         total = 0
-        for j in range(6):
+        for _j in range(6):
             s += "".join(
                 rng.choices(
-                    list("aA字1٣\t\n\r /'\u0301\u2028~")
-                    + SPECIAL
-                    + ["<|endof", "text|>"],
+                    list("aA字1٣\t\n\r /'\u0301\u2028~") + SPECIAL + ["<|endof", "text|>"],
                     k=rng.randrange(1, 14),
                 )
             )

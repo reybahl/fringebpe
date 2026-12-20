@@ -15,3 +15,4 @@ COPY references/agent.jsonl references/
 COPY references/tiktoken/ references/tiktoken/
 COPY *.py *.c *.h Makefile ./
 COPY release/ release/
+COPY tests/ tests/
