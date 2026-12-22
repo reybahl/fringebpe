@@ -1,0 +1,73 @@
+name: npm prebuilds
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixtures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        with:
+          version: "0.8.14"
+      - run: |
+          sha256sum -c models.sha256
+          bash js/build.sh wasm
+          mkdir -p shared
+          cp js/build/fringe.wasm shared/
+          uv run --no-project --python 3.12 --with tiktoken==0.14.0 python js/bench/fixtures.py . shared --smoke
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: wasm-and-fixtures
+          path: shared/
+          retention-days: 7
+          if-no-files-found: error
+  prebuild:
+    needs: fixtures
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            target: linux-x64
+          - os: ubuntu-24.04-arm
+            target: linux-arm64
+          - os: macos-15
+            target: darwin-arm64
+          - os: macos-15-intel
+            target: darwin-x64
+          - os: windows-2025
+            target: win32-x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22.23.4
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: wasm-and-fixtures
+          path: js/build
+      - name: Check target
+        run: node -e "if (process.platform + '-' + process.arch !== '${{ matrix.target }}') throw Error('wrong architecture')"
+      - if: runner.os != 'Windows'
+        run: bash js/build.sh native
+      - if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756
+      - if: runner.os == 'Windows'
+        run: ./js/build-win.ps1
+      - name: Verify both backends against Python tiktoken
+        run: node js/test.mjs js/build
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: ${{ matrix.target }}
+          path: js/build/fringe.node
+          retention-days: 7
+          if-no-files-found: error

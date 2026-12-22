@@ -25,6 +25,10 @@ for (const model of ["o200k_base", "cl100k_base"]) {
     assert.throws(() => e.encodeInto("字", new Uint32Array(2)), RangeError);
     assert.throws(() => e.encode(null), TypeError);
     assert.throws(() => e.count("", 32), RangeError);
+    for (const bad of ["x\ud800", "\udc00", "y\ud800a", "a\ud800\ud800"]) {
+      assert.deepEqual(e.encode(bad), e.encode(bad.toWellFormed()));
+      assert.equal(e.count(bad), e.count(bad.toWellFormed()));
+    }
     const streaming = e.createCounter(31);
     const text = "123a!\r\n/字\u0301😀\0\ufeff<|endoftext|>2X\nfoo\uD800\uDC00";
     for (let i = 0; i < text.length; i++)

@@ -8,6 +8,11 @@ export function validateName(name) {
     throw new RangeError("Expected cl100k_base or o200k_base");
 }
 
+// Older Bun versions can silently discard a trailing unpaired high surrogate
+// in both Node-API and TextEncoder.encodeInto. Match the Web UTF-8 conversion.
+// In append(), keep the original trailing unit in case its mate arrives later.
+const utf8Input = typeof Bun === "undefined" ? (text) => text : (text) => text.toWellFormed();
+
 function check(text, allow, deny) {
   if (typeof text !== "string") throw new TypeError("Expected a string");
   for (const mask of [allow, deny]) {
@@ -27,7 +32,7 @@ export function toArray(ids) {
 export function encoder(name, backend, core) {
   function encodeUint32(text, allow = 0, deny = 0) {
     check(text, allow, deny);
-    return core.ids(text, allow, deny);
+    return core.ids(utf8Input(text), allow, deny);
   }
 
   return Object.freeze({
@@ -39,12 +44,12 @@ export function encoder(name, backend, core) {
     },
     count(text, allow = 0, deny = 0) {
       check(text, allow, deny);
-      return core.count(text, allow, deny);
+      return core.count(utf8Input(text), allow, deny);
     },
     encodeInto(text, target, allow = 0, deny = 0) {
       check(text, allow, deny);
       if (!(target instanceof Uint32Array)) throw new TypeError("Expected Uint32Array");
-      return core.into(text, allow, deny, target);
+      return core.into(utf8Input(text), allow, deny, target);
     },
     createCounter(allow = 0, deny = 0) {
       check("", allow, deny);
@@ -55,7 +60,7 @@ export function encoder(name, backend, core) {
         append(chunk) {
           if (typeof chunk !== "string") throw new TypeError("Expected a string");
           const text = pending + chunk;
-          const [n, saved, rest] = core.checkpoint(text, allow, deny);
+          const [n, saved, rest] = core.checkpoint(utf8Input(text), allow, deny);
           // A JS chunk may end halfway through a surrogate pair. Keep the original
           // high surrogate in the uncommitted tail so an append can complete it.
           const c = text.charCodeAt(text.length - 1);
