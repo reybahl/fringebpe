@@ -1,0 +1,11 @@
+FringeBPE uses precompiled tables derived from the following resources.
+
+OpenAI tiktoken 0.14.0 encoding definitions and mergeable ranks
+https://github.com/openai/tiktoken
+https://openaipublic.blob.core.windows.net/encodings/cl100k_base.tiktoken
+https://openaipublic.blob.core.windows.net/encodings/o200k_base.tiktoken
+See LICENSE-TIKTOKEN.txt for the tiktoken project notice.
+
+Unicode 16.0 character categories
+https://www.unicode.org/versions/Unicode16.0.0/
+See LICENSE-UNICODE.txt for the Unicode data notice.

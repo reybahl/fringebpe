@@ -132,16 +132,26 @@ static PyObject *special(Encoder *self, PyObject *args) {
     return run(self, text, (unsigned)a, (unsigned)d, 0);
 }
 
-static PyMethodDef methods[] = {
-    {"encode_ordinary", (PyCFunction)ordinary, METH_O, "Encode str as a fresh list of ints."},
-    {"count_ordinary", (PyCFunction)count, METH_O, "Count ordinary tokens."},
-    {"encode_masks", (PyCFunction)special, METH_VARARGS,
-     "Encode str with allow and deny masks from bpe.h."},
-    {NULL, NULL, 0, NULL}};
+PyDoc_STRVAR(ordinary_doc, "encode_ordinary(text, /)\n--\n\n"
+                           "Return a fresh list of integer token IDs for a Unicode string.\n"
+                           "All special-token markers are treated as ordinary text.");
+PyDoc_STRVAR(count_doc, "count_ordinary(text, /)\n--\n\n"
+                        "Return the number of ordinary tokens without allocating an output list.");
+PyDoc_STRVAR(mask_doc, "encode_masks(text, allow, deny, /)\n--\n\n"
+                       "Encode text with two integer masks. Bits 0 to 4 select endoftext,\n"
+                       "endofprompt, fim_prefix, fim_middle and fim_suffix respectively.\n"
+                       "Only bits 0 and 1 apply to o200k_base. A denied marker raises\n"
+                       "ValueError even if the same marker is also allowed.");
+
+static PyMethodDef methods[] = {{"encode_ordinary", (PyCFunction)ordinary, METH_O, ordinary_doc},
+                                {"count_ordinary", (PyCFunction)count, METH_O, count_doc},
+                                {"encode_masks", (PyCFunction)special, METH_VARARGS, mask_doc},
+                                {NULL, NULL, 0, NULL}};
 // clang-format off
 static PyTypeObject EncoderType = {
     PyVarObject_HEAD_INIT(NULL, 0)
     .tp_name = "fringebpe.Encoder",
+    .tp_doc = "Encoder(image)\n\nLoad one of the supported immutable TKB2 images from bytes.",
     .tp_basicsize = sizeof(Encoder),
     .tp_flags = Py_TPFLAGS_DEFAULT,
     .tp_new = create,
@@ -150,9 +160,20 @@ static PyTypeObject EncoderType = {
 };
 // clang-format on
 
-static struct PyModuleDef module = {PyModuleDef_HEAD_INIT, .m_name = "fringebpe", .m_size = -1};
+// The source-tree Makefile builds the extension directly. Installed wheels
+// place the same type under the package's private native module.
+#ifdef FRINGEBPE_PACKAGE
+#define FRINGE_MODULE_NAME "fringebpe._core"
+#define FRINGE_INIT PyInit__core
+#else
+#define FRINGE_MODULE_NAME "fringebpe"
+#define FRINGE_INIT PyInit_fringebpe
+#endif
 
-PyMODINIT_FUNC PyInit_fringebpe(void) {
+static struct PyModuleDef module = {PyModuleDef_HEAD_INIT, .m_name = FRINGE_MODULE_NAME,
+                                    .m_size = -1};
+
+PyMODINIT_FUNC FRINGE_INIT(void) {
     if (PyType_Ready(&EncoderType) < 0) {
         return NULL;
     }

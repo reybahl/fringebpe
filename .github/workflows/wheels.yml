@@ -1,0 +1,67 @@
+name: wheels
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    outputs:
+      sdist: ${{ steps.package.outputs.sdist }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        with:
+          version: "0.8.14"
+      - id: package
+        run: |
+          release/pypi/stage.sh .scratch/pkg
+          uv build --python 3.12 --sdist .scratch/pkg --out-dir "$PWD/dist"
+          uvx twine check --strict dist/*
+          echo "sdist=$(basename dist/*.tar.gz)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: python-source
+          path: dist/*.tar.gz
+          if-no-files-found: error
+  wheels:
+    needs: source
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            arch: x86_64
+          - os: ubuntu-24.04-arm
+            arch: aarch64
+          - os: macos-15
+            arch: arm64
+          - os: windows-2025
+            arch: AMD64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+        with:
+          name: python-source
+      - uses: pypa/cibuildwheel@c00fd09edf27d24e38c7ca523f71e198115bee93
+        with:
+          package: ${{ needs.source.outputs.sdist }}
+        env:
+          CIBW_BUILD: "cp31[0-5]-*"
+          CIBW_SKIP: "*-musllinux_*"
+          CIBW_ARCHS: ${{ matrix.arch }}
+          CIBW_TEST_COMMAND: >-
+            python -I -c "import fringebpe as f;
+            a=f.get_encoding('o200k_base'); b=f.get_encoding('cl100k_base');
+            assert a.encode_ordinary('abcde')==[26682,613];
+            assert b.encode_ordinary('abcde')==[13997,451];
+            assert a.count_ordinary('hello')==1;
+            assert b.encode_masks('<|endoftext|>',1,0)==[100257]"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: python-${{ matrix.os }}-${{ matrix.arch }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error

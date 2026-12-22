@@ -1,0 +1,2 @@
+include bpe.h bpe.c pyfringe.c
+include fringebpe/*.tkb fringebpe/*.pyi fringebpe/py.typed
