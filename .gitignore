@@ -16,3 +16,5 @@ native-test
 node_modules/
 js/build/
 js/*.tgz
+*.log
+/trials.csv

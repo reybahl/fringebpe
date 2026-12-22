@@ -1,10 +1,8 @@
-# Exact BPE release candidate
+# Small-buffer benchmarks
 
-[Complete median and quartile tables](TABLES.md) · [Prior-art audit](NOVELTY.md) · [Algorithm and representation](../RESEARCH.md) · [Sanitizer run](results/final-sanitizers.log)
+[Median and quartile tables](TABLES.md) · [Larger ARM and x86 study](results/scale/README.md) · [Algorithm](../docs/algorithm.md) · [Related work](../docs/related-work.md)
 
-**Headline.** Across two pinned runs on the same Apple M3 Pro, the specialized scanner brought o200k source to 1.39–1.47× and SWE-agent histories to 1.39–1.46× quicktok's native throughput. On cl100k source, the first run was a tie. Treat the two sets as repeated measurements on this system. Generalizing these numbers to other processors or unrelated workloads would require independent replication.
-
-![Five-token conflict rectangle for a self-merge](rectangle.svg)
+This study measures how a specialized ASCII scanner affects tokenization throughput. Both runs used the same Apple M3 Pro and a pinned Linux virtual CPU. The larger study includes an independent x86 machine and a broader corpus.
 
 ## The matched tests
 
@@ -20,7 +18,7 @@ The common corpus includes 100,405 bytes of Python/Rust, three public SWE-agent 
 
 ### Native throughput ratios against quicktok
 
-Cells show median [Q1, Q3]. Run 1 used the original seven workloads. Run 2 included independent prose and reran all seven. All numbers are for encoding IDs. The older count-only numbers in the prototype report have different API and scheduling conditions.
+Cells show median [Q1, Q3]. Run 1 used the original seven workloads. Run 2 included independent prose and reran all seven. All numbers are for encoding IDs. The earlier count-only experiments used different APIs and scheduling conditions.
 
 | Workload | cl100k run 1 | cl100k run 2 | o200k run 1 | o200k run 2 |
 |---|---:|---:|---:|---:|
@@ -67,36 +65,11 @@ In run 2 this improved o200k source by **23.5%**, agent histories by **24.9%**, 
 
 ## Correctness and reproducibility
 
-[Final Linux ASan + UBSan log](results/final-sanitizers.log) · [macOS optimized checks](results/macos-check.log)
-
-Per Linux build, 414,350 raw-piece cases and 202,948 whole inputs passed, including every Unicode scalar in four batched contexts, plus 30,000 append updates. [The extra corpus](adversarial.py) passed 26,967 valid UTF-8 inputs, 6,000 binary pieces, 64 concurrent calls across the two models and rejection checks for bad images and arguments. It covers mutations at run thresholds, partial special tokens, merged punctuation, script boundaries and embedded NULs. The original and ASCII builds both passed. The C core and CPython extension were compiled with both sanitizers. Upstream wheels and the interpreter were ordinary binaries. LeakSanitizer was disabled for the Python process. The timing lines in the sanitizer log are diagnostic only. Finite differential tests do not establish universal equivalence.
-
-### Local binding
-
-From the bpe-lab root, use Python 3.10 or later with development headers. The current machine already has a working extension in the local environment.
-
-~~~sh
-make python PY=python3 CC=cc ARCH=-march=native
-~~~
-
-On Apple Silicon use ARCH=-mcpu=native. The core requires no third-party library. The binding accepts immutable bytes of either supplied model, checks its SHA-256 once, and holds a strong reference. The full image load and check are excluded from benchmarks. This API does not make the original microsecond mmap claim for Python startup.
-
-~~~python
-from pathlib import Path
-from fringebpe import Encoder
-
-enc = Encoder(Path("o200k_base.tkb").read_bytes())
-ids = enc.encode_ordinary("abcde")
-assert type(ids) is list and all(type(x) is int for x in ids)
-assert enc.count_ordinary("abcde") == len(ids)
-assert enc.encode_masks("<|endoftext|>", 1, 0) == [199999]
-~~~
-
-The masks are defined in [bpe.h](../bpe.h). This is an ordinary-encoding and registered-special API for valid Unicode strings. No generic tiktoken wrapper or arbitrary dictionaries are implied.
+Per Linux build, 414,350 raw-piece cases and 202,948 whole inputs passed, including every Unicode scalar in four batched contexts, plus 30,000 append updates. [The extra corpus](adversarial.py) passed 26,967 valid UTF-8 inputs, 6,000 binary pieces, 64 concurrent calls across the two models and rejection checks for bad images and arguments. It covers mutations at run thresholds, partial special tokens, merged punctuation, script boundaries and embedded NULs. The original and ASCII builds both passed. The C core and CPython extension were compiled with both sanitizers. Upstream wheels and the interpreter were ordinary binaries. LeakSanitizer was disabled for the Python process. Finite differential tests do not establish universal equivalence.
 
 ### Linux reproduction
 
-Run from the bpe-lab root with Git, curl, Docker, Python 3 and a working CA trust store. Set CPU to one available Linux CPU ID. Docker Desktop must expose at least four vCPUs for the default of 3. A bare-metal Linux Docker host with a reserved core is preferable for a paper.
+Run from the repository root with Git, curl, Docker and Python 3. Set CPU to an available Linux CPU ID. The default of 3 requires at least four vCPUs on Docker Desktop.
 
 ~~~sh
 CPU=3 release/reproduce.sh
@@ -108,8 +81,12 @@ The script checks out pinned repositories when missing, verifies model and corpu
 CPU=3 release/container.sh bash release/sanitize.sh
 ~~~
 
-For attribution, see [the prior-art audit](NOVELTY.md). The two most important precedents are Vieira et al.'s canonical-bigram conflict test and Jiang and Gong's ordered DFS intervals. The geometric index remains a candidate engineering contribution.
+### Memory checks
 
-### Current memory checks
+The [sanitizer script](sanitize.sh) runs [standalone C tests](../tests/native.c) with exact-size buffers and LeakSanitizer on exit. The [CPython ownership test](../tests/ownership.py) checks model and input reference counts, measures retained allocations after warmup, and invokes LeakSanitizer after model disposal and garbage collection while the interpreter is live. This isolates the extension from allocations retained during Python shutdown.
 
-The archived logs above describe the measured release candidate. The current [sanitizer script](sanitize.sh) additionally runs [standalone C tests](../tests/native.c) with exact-size buffers and LeakSanitizer on exit. The [CPython ownership test](../tests/ownership.py) checks model and input reference counts, measures retained allocations after warmup, and invokes LeakSanitizer after model disposal and garbage collection while the interpreter is live. This isolates the extension from allocations retained during Python shutdown. The historical throughput measurements have not been regenerated for the maintenance changes.
+### Earlier measurements
+
+The [original macOS measurements](results/prototype/) used warm inputs on a shared Apple M3 Pro without CPU pinning. The [sequential comparison](results/prototype/results.csv) includes different output allocation costs. The [count-only trials](results/prototype/trials.csv) and [their summary](results/prototype/paired.csv) use 17 randomized rounds. The lower and upper ratios are the second smallest and second largest observations.
+
+The [ablation](results/prototype/ablation.csv) compares the compiled compatibility table with the [merge-tree walk](../walk.h) and other implementation variants. The [append experiment](results/prototype/incremental.csv) uses a repeated 100K-token history and compares incremental counting with a full C recount. It excludes initial indexing and prompt reconstruction.
