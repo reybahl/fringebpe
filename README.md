@@ -2,7 +2,7 @@
 
 A zero-dependency C11 tokenizer for OpenAI’s `cl100k_base` and `o200k_base`. Encode UTF-8 text into token IDs, count tokens without allocating an output array, or reuse a committed prefix as a prompt grows.
 
-[Benchmarks on ARM and x86](release/results/scale/README.md) · [Methodology and tests](release/README.md) · [Algorithm](RESEARCH.md) · [Prior art](release/NOVELTY.md)
+[Release guide](RELEASING.md) · [Benchmarks on ARM and x86](release/results/scale/README.md) · [Methodology and tests](release/README.md) · [Algorithm](RESEARCH.md) · [Prior art](release/NOVELTY.md)
 
 ## Try it with Python
 
