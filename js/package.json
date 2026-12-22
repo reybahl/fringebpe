@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/reybahl/fringebpe.git"
+  },
   "description": "Fast offline tokenization and incremental token counting for cl100k_base and o200k_base using Node-API and WebAssembly",
   "keywords": ["bpe", "tokenizer", "tiktoken", "token-count", "o200k_base", "cl100k_base", "wasm"],
   "license": "MIT",

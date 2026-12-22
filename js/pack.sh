@@ -16,4 +16,12 @@ for target in linux-arm64 linux-x64 darwin-arm64 darwin-x64 win32-x64; do
 done
 (cd "$dest" && shasum -a 256 -c -) <models.sha256
 node -e 'const p=require("./js/package.json"); delete p.private; console.log(JSON.stringify(p,null,2))' > "$dest/package.json"
+# Keep the CDN example in the published README tied to this release.
+node -e '
+const fs = require("node:fs");
+const {version} = require("./js/package.json");
+const file = process.argv[1];
+const text = fs.readFileSync(file, "utf8");
+fs.writeFileSync(file, text.replace(/fringebpe@[0-9.]+\//g, "fringebpe@" + version + "/"));
+' "$dest/README.md"
 (cd "$dest" && npm pack --ignore-scripts --pack-destination "$OLDPWD/js")

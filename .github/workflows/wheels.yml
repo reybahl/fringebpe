@@ -1,5 +1,6 @@
 name: wheels
 on:
+  workflow_call:
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,7 +22,7 @@ jobs:
           uv build --python 3.12 --sdist .scratch/pkg --out-dir "$PWD/dist"
           uvx twine check --strict dist/*
           echo "sdist=$(basename dist/*.tar.gz)" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: python-source
           path: dist/*.tar.gz
@@ -43,7 +44,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
-      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           name: python-source
       - uses: pypa/cibuildwheel@c00fd09edf27d24e38c7ca523f71e198115bee93
@@ -60,7 +61,7 @@ jobs:
             assert b.encode_ordinary('abcde')==[13997,451];
             assert a.count_ordinary('hello')==1;
             assert b.encode_masks('<|endoftext|>',1,0)==[100257]"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: python-${{ matrix.os }}-${{ matrix.arch }}
           path: wheelhouse/*.whl
