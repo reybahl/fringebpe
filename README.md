@@ -6,6 +6,26 @@ A zero-dependency C11 tokenizer for OpenAI’s `cl100k_base` and `o200k_base`. E
 
 ## Try it with Python
 
+Install [FringeBPE on PyPI](https://pypi.org/project/fringebpe/) from your application environment. Both encodings ship in the package and run offline.
+
+```sh
+python -m pip install fringebpe
+```
+
+```python
+import fringebpe
+
+enc = fringebpe.get_encoding("o200k_base")
+assert enc.encode_ordinary("Hello, world!") == [13225, 11, 2375, 0]
+assert enc.count_ordinary("Hello, world!") == 4
+```
+
+Version 0.1.0 includes wheels for standard CPython 3.10–3.15 on Linux x86-64 and ARM64 (manylinux), macOS Apple Silicon and Windows x86-64. Other platforms may need a source build. See the [MIT license](LICENSE) and [third-party notices](release/pypi/NOTICE.txt).
+
+## Build the extension from a checkout
+
+The in-tree Makefile builds the low-level `Encoder` extension directly. If you have built it locally, run the PyPI example outside the checkout to avoid shadowing the installed package.
+
 The repository includes both compiled vocabularies. Building the extension requires a C compiler, Make, and CPython 3.10+ with development headers. Run these commands from the repository root.
 
 ```sh
