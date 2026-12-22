@@ -13,3 +13,6 @@ release/results/replay/
 .ruff_cache/
 *.plist
 native-test
+node_modules/
+js/build/
+js/*.tgz

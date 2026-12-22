@@ -1,0 +1,11 @@
+{
+  "name": "fringebpe-bench",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "gpt-tokenizer": "4.1.2",
+    "js-tiktoken": "1.0.21",
+    "tiktoken": "1.0.22"
+  }
+}
