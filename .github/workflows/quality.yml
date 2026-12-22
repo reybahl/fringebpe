@@ -38,3 +38,8 @@ jobs:
           done
       - name: Compare the C and CPython encoders with tiktoken
         run: TEST_CPYTHON=1 make test
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22.23.4
+      - name: Check native Node and standalone WASM against Python tiktoken
+        run: make test-js

@@ -6,7 +6,7 @@ EXT = $(shell $(PY) -c 'import sysconfig;print(sysconfig.get_config_var("EXT_SUF
 INC = $(shell $(PY) -c 'import sysconfig;print(sysconfig.get_path("include"))')
 PYLINK = $(if $(filter Darwin,$(shell uname)),-bundle -undefined dynamic_lookup,-shared)
 TEST_SOURCES = $(wildcard tests/*.c)
-NATIVE_SOURCES = $(wildcard *.c *.h release/*.cc release/*.c tests/*.h) $(TEST_SOURCES)
+NATIVE_SOURCES = $(wildcard *.c *.h release/*.cc release/*.c release/scale/*.c release/scale/*.cc js/*.c tests/*.h) $(TEST_SOURCES)
 STRICT = -std=c11 -I. -isystem "$(INC)" -Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wstrict-prototypes -Werror
 ANALYZE = --analyze -Xanalyzer -analyzer-werror -Xanalyzer -analyzer-output=text
 TOOLS = .venv/bin
@@ -75,3 +75,9 @@ paired: lab.so SCALAR.so WALK.so
 	$(PY) paired.py
 
 .PHONY: python tables test test-c smoke format lint analyze quality bench ablate paired
+
+.PHONY: test-js
+test-js:
+	bash js/build.sh
+	$(PY) js/bench/fixtures.py .scratch/scale/corpus .scratch/js/smoke --smoke
+	node js/test.mjs .scratch/js/smoke

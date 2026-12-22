@@ -44,6 +44,17 @@ PY
 
 The binding returns a fresh Python `list[int]`. It checks the model digest when you construct the encoder. Keep the encoder around for repeated calls. Use `encode_masks` for registered special tokens. The bit assignments are in [bpe.h](bpe.h).
 
+## Try Node.js and WebAssembly
+
+The [JavaScript preview](js/README.md) exposes typed arrays, ordinary arrays, caller buffers, counting and incremental counts. Build both targets locally with Node 22, a C compiler, uv and the Python development environment below.
+
+```sh
+make test-js
+node --input-type=module -e 'import { getEncoding } from "./js/index.mjs"; console.log(getEncoding("o200k_base").encode("abcde"))'
+```
+
+[Node and Chrome benchmarks](release/results/javascript/README.md) compare both backends with the npm libraries gpt-tokenizer, tiktoken and js-tiktoken. Use `bash js/pack.sh` to build the private, WASM-first tarball.
+
 ## Use the C core
 
 Compile [bpe.c](bpe.c) with `-std=c11 -O3 -DASCII_DISPATCH` and include [bpe.h](bpe.h). The core expects valid UTF-8 and a trusted, aligned, little-endian TKB2 image. Verify the [model hashes](models.sha256) before using files from another source.

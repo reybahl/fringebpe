@@ -1,0 +1,1 @@
+{"name":"fringebpe-web-bench","version":"0.0.0","private":true,"type":"module","dependencies":{"esbuild":"0.25.12","playwright-core":"1.56.1"}}
