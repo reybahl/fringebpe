@@ -46,14 +46,14 @@ The binding returns a fresh Python `list[int]`. It checks the model digest when 
 
 ## Try Node.js and WebAssembly
 
-The [JavaScript preview](js/README.md) exposes typed arrays, ordinary arrays, caller buffers, counting and incremental counts. Build both targets locally with Node 22, a C compiler, uv and the Python development environment below.
+The [JavaScript package](js/README.md) exposes typed arrays, ordinary arrays, caller buffers, counting and incremental counts. It includes prebuilt Node-API addons for macOS and Linux on x64 and ARM64 and Windows on x64. If the runtime cannot load a native addon, the default loader uses WebAssembly. Build both targets from a checkout with Node 22, a C compiler, uv and the Python development environment below.
 
 ```sh
 make test-js
 node --input-type=module -e 'import { getEncoding } from "./js/index.mjs"; console.log(getEncoding("o200k_base").encode("abcde"))'
 ```
 
-[Node and Chrome benchmarks](release/results/javascript/README.md) compare both backends with the npm libraries gpt-tokenizer, tiktoken and js-tiktoken. Use `bash js/pack.sh` to build the private, WASM-first tarball.
+[Node and Chrome benchmarks](release/results/javascript/README.md) compare both backends with the npm libraries gpt-tokenizer, tiktoken and js-tiktoken. See the [npm release instructions](js/RELEASING.md) to assemble and test the cross-platform package.
 
 ## Use the C core
 

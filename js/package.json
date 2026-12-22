@@ -1,24 +1,28 @@
 {
   "name": "fringebpe",
-  "version": "0.1.0-rc.1",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Exact cl100k_base and o200k_base encoding with Node-API and standalone WebAssembly",
+  "description": "Fast offline tokenization and incremental token counting for cl100k_base and o200k_base using Node-API and WebAssembly",
+  "keywords": ["bpe", "tokenizer", "tiktoken", "token-count", "o200k_base", "cl100k_base", "wasm"],
   "license": "MIT",
   "engines": {
     "node": ">=22.12"
   },
+  "main": "./js/index.mjs",
+  "types": "./js/index.d.mts",
   "exports": {
     ".": {
       "types": "./js/index.d.mts",
-      "node": "./js/index.mjs"
+      "node": "./js/index.mjs",
+      "bun": "./js/index.mjs"
     },
     "./wasm": {
       "types": "./js/wasm.d.mts",
       "default": "./js/wasm.mjs"
-    }
-  },
-  "scripts": {
-    "build:native": "bash js/build.sh native"
+    },
+    "./js/build/fringe.wasm": "./js/build/fringe.wasm",
+    "./cl100k_base.tkb": "./cl100k_base.tkb",
+    "./o200k_base.tkb": "./o200k_base.tkb"
   }
 }

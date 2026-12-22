@@ -1,46 +1,74 @@
-# FringeBPE for JavaScript
+# FringeBPE
 
-Local preview for Node 22.12+ and modern browsers. The portable tarball has zero npm dependencies at runtime. It uses the same C11 core and bundled models as the CPython release. The Node package defaults to the native addon if built, or falls back to WebAssembly.
+Tokenize text into OpenAI-compatible IDs, count tokens, or keep a running count as a prompt grows. FringeBPE uses a C11 core with native Node-API binaries and a standalone WebAssembly fallback. Both vocabularies are bundled. There are no runtime dependencies, install scripts, or model downloads on first use in Node.
 
-## Node
+## Node.js and Bun
 
-Install the local tarball with `npm install ./fringebpe-0.1.0-rc.1.tgz`. Then in an ES module run
-
-```js
-import { getEncoding } from 'fringebpe';
-
-const enc = getEncoding('o200k_base');
-console.log(enc.backend);
-console.log(enc.encode('abcde')); // [26682, 613]
-console.log(enc.count('abcde'));  // 2
-const ids = enc.encodeUint32('hello');
-const dst = new Uint32Array(16);
-const n = enc.encodeInto('Hello, world!', dst);
-console.log(dst.subarray(0, n));
-const counter = enc.createCounter();
-counter.append('The cat');
-counter.append('s');
-console.log(counter.count()); // 2
+```sh
+npm install fringebpe
+# or
+bun add fringebpe
 ```
 
-For native mode, use `npm run build:native --prefix node_modules/fringebpe` on macOS or Linux with Bash, a C11 compiler and Node development headers. Set NODE_INCLUDE to the directory containing node_api.h if your installation puts headers elsewhere. Restart Node and pass `'native'` as the second argument to require the addon. Pass `'wasm'` to force WASM.
+```js
+import { getEncoding } from "fringebpe";
+
+const enc = getEncoding("o200k_base");
+console.log(enc.backend);                 // "native" or "wasm"
+console.log(enc.encode("abcde"));         // [26682, 613]
+console.log(enc.count("Hello, world!"));  // 4
+
+const counter = enc.createCounter();
+counter.append("The cat");
+counter.append("s");
+console.log(counter.count());             // 2
+```
+
+The first call verifies and loads the requested model. Later calls reuse the encoder. Supported names are `o200k_base` and `cl100k_base`. TypeScript declarations are included.
+
+| Target | Native binaries |
+| --- | --- |
+| macOS | Apple Silicon and Intel |
+| Linux | ARM64 and x64 (glibc) |
+| Windows | x64 |
+
+Use Node 22.12+ or a current Bun release. If a native binary is absent or the runtime cannot load it, the default loader tries WASM. To force a backend, pass `"native"` or `"wasm"` as the second argument. Forced native mode reports load failures.
 
 ## Browser
 
-Serve the packaged directory as static assets over HTTPS or localhost. Keep the two TKB files at its root and the JavaScript and WASM files in their original subdirectories.
+Serve the package assets over HTTPS or localhost. A direct ES module import can load the matching WebAssembly binary and the selected vocabulary from the same package version.
 
-```js
-import { loadEncoding } from 'fringebpe/wasm';
-const enc = await loadEncoding('cl100k_base', new URL('/assets/fringebpe/', location.href));
-console.log(enc.encode('Hello, world!'));
+```html
+<script type="module">
+  import { loadEncoding } from "https://cdn.jsdelivr.net/npm/fringebpe@0.1.0/js/wasm.mjs";
+  const enc = await loadEncoding("cl100k_base");
+  console.log(enc.encode("Hello, world!")); // [9906, 11, 1917, 0]
+</script>
 ```
 
-The browser fetches only the selected vocabulary and the WebAssembly binary. For direct unbundled ESM, import the served js/wasm.mjs URL and omit the base URL. The page must allow WebAssembly compilation. Load trusted code and models only.
+When bundling, copy the two `.tkb` files and `js/build/fringe.wasm` to a static directory, preserving those paths. Pass its absolute URL with a trailing slash.
 
-## Contract
+```js
+import { loadEncoding } from "fringebpe/wasm";
 
-- Both loaders verify the model's SHA-256 digest. The Node loader caches one encoder per encoding and backend. Each keeps scratch space up to the largest request. WASM has its own growing linear memory. Use workers for CPU-heavy work because the calls are synchronous.
-- The default is ordinary text, including literal special markers. Optional allow and deny masks follow bpe.h. Bits 0–4 select endoftext, endofprompt, fim_prefix, fim_middle and fim_suffix respectively. Only bits 0–1 apply to o200k. Deny takes precedence and throws. JavaScript strings use standard UTF-8 conversion with U+FFFD for lone surrogates.
-- encode and encodeUint32 return independent storage. encodeInto needs at least one uint32 slot per UTF-8 byte. The returned count marks the valid prefix. Other slots may be scratch. Discard output on error.
-- createCounter returns a separate append-only counter. It retains the unresolved text tail and replays it on each call. Long inputs without a safe checkpoint may require a full recount. Counts can stay the same or decrease after an append.
-- This preview implements encoding, counting and incremental counting. Decoding, custom vocabularies and chat-template accounting are outside this API.
+const assets = new URL("/assets/fringebpe/", location.href);
+const enc = await loadEncoding("o200k_base", assets);
+```
+
+Use a trusted source for the module and assets. The browser needs WebAssembly SIMD, Web Crypto and permission to compile WASM. The binary is about 9 KB. The selected model adds 6.91 MB for cl100k or 15.33 MB for o200k before compression. Encoding runs locally.
+
+## API
+
+- `encode(text)` returns a new number array.
+- `encodeUint32(text)` returns a new Uint32Array that stays valid across later calls.
+- `encodeInto(text, target)` returns the number of IDs written. Supply a Uint32Array with at least one slot per UTF-8 byte. Only the returned prefix is valid. Discard output on error.
+- `count(text)` returns the token count without producing an ID list.
+- `createCounter()` returns an independent append-only counter. `append(chunk)` returns the new total, `count()` reads it and `reset()` clears the state. The unresolved tail is replayed, so long strings without a safe boundary can require a full recount. Adding text can leave the count unchanged or reduce it.
+
+These methods treat special-token literals as ordinary text by default. The encoder methods accept optional allow and deny bitmasks after their required arguments. Bits 0–4 correspond to endoftext, endofprompt, fim_prefix, fim_middle and fim_suffix. Only the first two apply to o200k. Denial takes precedence and throws. For example, `enc.encode("<|endoftext|>", 1)` recognizes the end-of-text marker. Use a deny mask of 31 to reject any registered marker.
+
+Each backend retains scratch space up to the largest request. Encoding is synchronous, so consider a worker for large inputs. JavaScript strings use UTF-8 with U+FFFD for unpaired surrogates. The package targets tiktoken 0.14.0 ordinary encoding. It does not decode tokens, apply chat templates, or estimate provider-specific billing.
+
+## License
+
+MIT. See LICENSE and NOTICE.txt for the project license and the bundled data notices.
