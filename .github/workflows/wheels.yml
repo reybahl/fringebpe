@@ -18,7 +18,7 @@ jobs:
           version: "0.8.14"
       - id: package
         run: |
-          release/pypi/stage.sh .scratch/pkg
+          bash python/stage.sh .scratch/pkg
           uv build --python 3.12 --sdist .scratch/pkg --out-dir "$PWD/dist"
           uvx twine check --strict dist/*
           echo "sdist=$(basename dist/*.tar.gz)" >> "$GITHUB_OUTPUT"

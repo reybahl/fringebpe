@@ -6,10 +6,9 @@ __pycache__/
 driver
 san
 references/*
-!references/swe-agent.json
 *.zip
 .DS_Store
-release/results/replay/
+benchmarks/results/replay/
 .ruff_cache/
 *.plist
 native-test

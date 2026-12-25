@@ -46,6 +46,8 @@ static void test_model(const char *path, uint32_t vocab, uint32_t eot) {
     assert(tokenize(model, special, sizeof special - 1, ids, 1, 1) == SIZE_MAX);
     const uint8_t abcde[] = "abcde";
     assert(tokenize(model, abcde, 5, ids, 0, 0) == 2);
+    assert(ids[0] == (vocab == 199998 ? 26682u : 13997u));
+    assert(ids[1] == (vocab == 199998 ? 613u : 451u));
     assert(pair_ok(model, ids[0], ids[1]));
     const uint8_t tail[] = {0,    '\r', '\n', ' ',  0xc5, 0xbf, 0xe4,
                             0xb8, 0xad, 0xf0, 0x9f, 0x98, 0x80};
@@ -62,7 +64,10 @@ static void test_model(const char *path, uint32_t vocab, uint32_t eot) {
         free(s);
     }
     const TestModel fixture = {model, (size_t)bytes, vocab, eot};
+#ifndef FRINGEBPE_SANITIZER
+    // The exhaustive oracle runs in make test; sanitizers focus on buffer boundaries.
     test_merges(&fixture);
+#endif
     test_scanner(&fixture);
     test_streaming(&fixture);
     free(model);

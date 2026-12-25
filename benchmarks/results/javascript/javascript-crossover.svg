@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" width="1200" height="949" viewBox="0 0 1200 949">
+<title>Small Node inputs</title>
+<desc>Microseconds per call · lower is better. Independent zero-based linear panel scales. Green: FringeBPE; gray: competing libraries.</desc>
+<rect x="0" y="0" width="1200.000" height="949" rx="0" fill="#0a0a0a"/>
+<text x="48" y="52" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="34" font-weight="600" text-anchor="start">Small Node inputs</text>
+<text x="48" y="88" fill="#999" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="23" font-weight="400" text-anchor="start">Microseconds per call · lower is better</text>
+<rect x="48" y="122" width="538.000" height="237" rx="14" fill="#0a0a0a" stroke="#333"/>
+<text x="68" y="160" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="28" font-weight="600" text-anchor="start">Target 16 bytes</text>
+<text x="68" y="194" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">FringeBPE native</text>
+<text x="566" y="194" fill="#b3df9b" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">0.402</text>
+<rect x="68" y="204" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="68" y="204" width="185.228" height="11" rx="0" fill="#b3df9b"/>
+<text x="68" y="243" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">FringeBPE WASM</text>
+<text x="566" y="243" fill="#8fbd7c" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">0.257</text>
+<rect x="68" y="253" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="68" y="253" width="118.413" height="11" rx="0" fill="#8fbd7c"/>
+<text x="68" y="292" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">gpt-tokenizer</text>
+<text x="566" y="292" fill="#999" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">0.344</text>
+<rect x="68" y="302" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="68" y="302" width="158.807" height="11" rx="0" fill="#606060"/>
+<rect x="614" y="122" width="538.000" height="237" rx="14" fill="#0a0a0a" stroke="#333"/>
+<text x="634" y="160" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="28" font-weight="600" text-anchor="start">Target 64 bytes</text>
+<text x="634" y="194" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">FringeBPE native</text>
+<text x="1132" y="194" fill="#b3df9b" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">0.777</text>
+<rect x="634" y="204" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="634" y="204" width="330.434" height="11" rx="0" fill="#b3df9b"/>
+<text x="634" y="243" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">FringeBPE WASM</text>
+<text x="1132" y="243" fill="#8fbd7c" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">0.680</text>
+<rect x="634" y="253" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="634" y="253" width="288.944" height="11" rx="0" fill="#8fbd7c"/>
+<text x="634" y="292" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">gpt-tokenizer</text>
+<text x="1132" y="292" fill="#999" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">1.08</text>
+<rect x="634" y="302" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="634" y="302" width="461.111" height="11" rx="0" fill="#606060"/>
+<rect x="48" y="387" width="538.000" height="237" rx="14" fill="#0a0a0a" stroke="#333"/>
+<text x="68" y="425" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="28" font-weight="600" text-anchor="start">Target 256 bytes</text>
+<text x="68" y="459" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">FringeBPE native</text>
+<text x="566" y="459" fill="#b3df9b" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">2.18</text>
+<rect x="68" y="469" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="68" y="469" width="205.110" height="11" rx="0" fill="#b3df9b"/>
+<text x="68" y="508" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">FringeBPE WASM</text>
+<text x="566" y="508" fill="#8fbd7c" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">1.96</text>
+<rect x="68" y="518" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="68" y="518" width="184.057" height="11" rx="0" fill="#8fbd7c"/>
+<text x="68" y="557" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">gpt-tokenizer</text>
+<text x="566" y="557" fill="#999" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">4.91</text>
+<rect x="68" y="567" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="68" y="567" width="461.111" height="11" rx="0" fill="#606060"/>
+<rect x="614" y="387" width="538.000" height="237" rx="14" fill="#0a0a0a" stroke="#333"/>
+<text x="634" y="425" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="28" font-weight="600" text-anchor="start">Target 1 KiB</text>
+<text x="634" y="459" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">FringeBPE native</text>
+<text x="1132" y="459" fill="#b3df9b" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">9.27</text>
+<rect x="634" y="469" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="634" y="469" width="151.326" height="11" rx="0" fill="#b3df9b"/>
+<text x="634" y="508" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">FringeBPE WASM</text>
+<text x="1132" y="508" fill="#8fbd7c" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">7.94</text>
+<rect x="634" y="518" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="634" y="518" width="129.560" height="11" rx="0" fill="#8fbd7c"/>
+<text x="634" y="557" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">gpt-tokenizer</text>
+<text x="1132" y="557" fill="#999" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">28.3</text>
+<rect x="634" y="567" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="634" y="567" width="461.111" height="11" rx="0" fill="#606060"/>
+<rect x="48" y="652" width="538.000" height="237" rx="14" fill="#0a0a0a" stroke="#333"/>
+<text x="68" y="690" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="28" font-weight="600" text-anchor="start">Target 4 KiB</text>
+<text x="68" y="724" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">FringeBPE native</text>
+<text x="566" y="724" fill="#b3df9b" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">39.5</text>
+<rect x="68" y="734" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="68" y="734" width="132.888" height="11" rx="0" fill="#b3df9b"/>
+<text x="68" y="773" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">FringeBPE WASM</text>
+<text x="566" y="773" fill="#8fbd7c" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">36.2</text>
+<rect x="68" y="783" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="68" y="783" width="121.683" height="11" rx="0" fill="#8fbd7c"/>
+<text x="68" y="822" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">gpt-tokenizer</text>
+<text x="566" y="822" fill="#999" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">137.2</text>
+<rect x="68" y="832" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="68" y="832" width="461.111" height="11" rx="0" fill="#606060"/>
+<rect x="614" y="652" width="538.000" height="237" rx="14" fill="#0a0a0a" stroke="#333"/>
+<text x="634" y="690" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="28" font-weight="600" text-anchor="start">Target 16 KiB</text>
+<text x="634" y="724" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">FringeBPE native</text>
+<text x="1132" y="724" fill="#b3df9b" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">229.3</text>
+<rect x="634" y="734" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="634" y="734" width="180.649" height="11" rx="0" fill="#b3df9b"/>
+<text x="634" y="773" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">FringeBPE WASM</text>
+<text x="1132" y="773" fill="#8fbd7c" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">218.6</text>
+<rect x="634" y="783" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="634" y="783" width="172.244" height="11" rx="0" fill="#8fbd7c"/>
+<text x="634" y="822" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">gpt-tokenizer</text>
+<text x="1132" y="822" fill="#999" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">585.2</text>
+<rect x="634" y="832" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="634" y="832" width="461.111" height="11" rx="0" fill="#606060"/>
+<text x="48" y="925" fill="#999" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start">o200k_base · median · independent panel scales</text>
+</svg>

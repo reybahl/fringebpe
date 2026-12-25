@@ -1,9 +1,0 @@
-model,corpus,samples,scanner_pct,trie_pct,compat_pct,emission_pct,other_pct
-cl100k_base,english,6500,47.29,32.43,5.28,2.75,12.25
-cl100k_base,code,6500,56.69,28.52,3.34,1.69,9.75
-cl100k_base,agent,6500,52.52,30.25,3.77,2.65,10.82
-cl100k_base,base64,6500,20.17,36.32,5.62,3.51,34.38
-o200k_base,english,6500,53.15,29.03,4.57,1.92,11.32
-o200k_base,code,6500,60.65,25.65,3.48,1.69,8.54
-o200k_base,agent,6500,58.85,26.85,3.48,1.85,8.98
-o200k_base,base64,6500,48.8,21.78,3.06,5.65,20.71

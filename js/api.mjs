@@ -24,6 +24,7 @@ function check(text, allow, deny) {
 // A predictable conversion for every library in the number[] benchmark.
 export function toArray(ids) {
   if (Array.isArray(ids)) return ids;
+  // oxlint-disable-next-line unicorn/no-new-array -- Preallocate the output length before filling it.
   const result = new Array(ids.length);
   for (let i = 0; i < ids.length; ++i) result[i] = ids[i];
   return result;

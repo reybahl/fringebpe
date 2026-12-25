@@ -17,7 +17,7 @@ jobs:
       - name: Pin the benchmark to a Linux vCPU
         run: |
           set -o pipefail
-          CPU=$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))') release/scale/measure.sh
+          CPU=$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))') bash benchmarks/scale/measure.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

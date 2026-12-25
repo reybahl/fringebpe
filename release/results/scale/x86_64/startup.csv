@@ -1,9 +1,0 @@
-api,model,engine,processes,load_ms,first_ms,total_ms,first_mib,large_mib
-native_count,cl100k_base,fringebpe,10,0.0245,1.5957,1.6225,9.06,32.92
-native_count,cl100k_base,quicktok,10,123.9689,1.615,125.5776,36.13,79.53
-native_count,o200k_base,fringebpe,10,0.0219,1.9209,1.9419,14.6,39.04
-native_count,o200k_base,quicktok,10,344.5803,2.1344,346.6498,69.95,103.67
-python_list,cl100k_base,fringebpe,10,10.9493,2.0754,13.0298,22.63,304.31
-python_list,cl100k_base,tiktoken,10,138.3511,12.2373,150.7628,59.26,353.69
-python_list,o200k_base,fringebpe,10,20.7375,2.4292,23.2429,30.77,313.64
-python_list,o200k_base,tiktoken,10,295.5487,8.189,303.8376,96.71,387.62

@@ -44,13 +44,6 @@ class Lab:
         self.ptr = C.addressof(C.c_char.from_buffer(self.mapping))
         self.f = self.lib.tokenize
 
-    def set_walk(self, pairs, size: int) -> None:
-        self.lib.set_walk.argtypes = [C.c_void_p, C.c_uint32]
-        self.lib.set_walk.restype = None
-        if pairs.itemsize != 4 or len(pairs) != 2 * size or size > 200000:
-            raise ValueError("invalid walk table")
-        self.lib.set_walk(pairs.buffer_info()[0], size)
-
     @overload
     def encode(
         self, b: bytes, raw: bool = False, allow: int = 0, deny: Literal[0] = 0
@@ -94,6 +87,7 @@ class Lab:
 
 
 def test(name):
+    quick = "--quick" in sys.argv
     lab = Lab(name, os.getenv("LIB", "./lab.so"))
     e = tiktoken.get_encoding(name)
     raw = e._core_bpe.encode_single_piece
@@ -108,15 +102,15 @@ def test(name):
         assert v == ref, (name, b[:100], v[:40], ref[:40])
         count += 1
 
-    for b in vocab:
+    for b in rng.sample(vocab, min(512, len(vocab))) if quick else vocab:
         check(b)
-    for _ in range(50000):
+    for _ in range(1000 if quick else 50000):
         a, b = rng.choices(vocab, k=2)
         check(a + b)
         assert lab.lib.pair_ok(lab.ptr, e._mergeable_ranks[a], e._mergeable_ranks[b]) == (
             raw(a + b) == [e._mergeable_ranks[a], e._mergeable_ranks[b]]
         )
-    for _ in range(5000):
+    for _ in range(128 if quick else 5000):
         check(rng.randbytes(rng.randrange(1, 512)))
     for c in range(256):
         for k in (127, 128, 129, 511, 512, 513, 777, 4097):
@@ -144,7 +138,7 @@ def test(name):
         count += 1
 
     atoms = list("Aa3'\t\r\n _/字\u0301\u00a0ſ🙂")
-    for length in range(1, 5):
+    for length in range(1, 4 if quick else 5):
         for x in itertools.product(atoms, repeat=length):
             normal("".join(x))
     for a in SPECIAL:
@@ -186,7 +180,7 @@ def test(name):
         "\u200d",
         "\U0010ffff",
     ]
-    for _ in range(25000):
+    for _ in range(1000 if quick else 25000):
         s = "".join(rng.choices(atoms, k=rng.randrange(80)))
         normal(s)
         if rng.random() < 0.15:

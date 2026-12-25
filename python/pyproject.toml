@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fringebpe"
+version = "0.1.1"
+requires-python = ">=3.10"
+description = "A C11 tokenizer and token counter for cl100k_base and o200k_base"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "LICENSE-*.txt", "NOTICE.txt"]
+classifiers = [
+    "Programming Language :: C",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Topic :: Text Processing :: Linguistic",
+]
+
+[tool.setuptools]
+packages = ["fringebpe"]
+include-package-data = false
+
+[tool.setuptools.package-data]
+fringebpe = ["*.tkb", "*.pyi", "py.typed"]

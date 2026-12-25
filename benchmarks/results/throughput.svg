@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" width="1200" height="998" viewBox="0 0 1200 998">
+<title>Tokenization throughput</title>
+<desc>MB/s · higher is better. Independent zero-based linear panel scales. Green: FringeBPE; gray: competing libraries.</desc>
+<rect x="0" y="0" width="1200.000" height="998" rx="0" fill="#0a0a0a"/>
+<text x="48" y="52" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="34" font-weight="600" text-anchor="start">Tokenization throughput</text>
+<text x="48" y="88" fill="#999" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="23" font-weight="400" text-anchor="start">MB/s · higher is better</text>
+<rect x="48" y="122" width="538.000" height="286" rx="14" fill="#0a0a0a" stroke="#333"/>
+<text x="68" y="160" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="28" font-weight="600" text-anchor="start">Python</text>
+<text x="68" y="194" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">FringeBPE</text>
+<text x="566" y="194" fill="#b3df9b" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">127.2</text>
+<rect x="68" y="204" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="68" y="204" width="461.111" height="11" rx="0" fill="#b3df9b"/>
+<text x="68" y="243" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">tiktoken (Python)</text>
+<text x="566" y="243" fill="#999" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">24.0</text>
+<rect x="68" y="253" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="68" y="253" width="87.068" height="11" rx="0" fill="#606060"/>
+<text x="68" y="292" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">rs-bpe</text>
+<text x="566" y="292" fill="#999" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">34.0</text>
+<rect x="68" y="302" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="68" y="302" width="123.062" height="11" rx="0" fill="#606060"/>
+<text x="68" y="341" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">TokenDagger</text>
+<text x="566" y="341" fill="#999" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">14.2</text>
+<rect x="68" y="351" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="68" y="351" width="51.472" height="11" rx="0" fill="#606060"/>
+<rect x="614" y="122" width="538.000" height="286" rx="14" fill="#0a0a0a" stroke="#333"/>
+<text x="634" y="160" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="28" font-weight="600" text-anchor="start">Node native</text>
+<text x="634" y="194" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">FringeBPE</text>
+<text x="1132" y="194" fill="#b3df9b" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">120.1</text>
+<rect x="634" y="204" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="634" y="204" width="461.111" height="11" rx="0" fill="#b3df9b"/>
+<text x="634" y="243" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">npm tiktoken (WASM)</text>
+<text x="1132" y="243" fill="#999" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">4.1</text>
+<rect x="634" y="253" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="634" y="253" width="15.636" height="11" rx="0" fill="#606060"/>
+<text x="634" y="292" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">gpt-tokenizer</text>
+<text x="1132" y="292" fill="#999" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">34.3</text>
+<rect x="634" y="302" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="634" y="302" width="131.614" height="11" rx="0" fill="#606060"/>
+<text x="634" y="341" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">js-tiktoken</text>
+<text x="1132" y="341" fill="#999" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">4.3</text>
+<rect x="634" y="351" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="634" y="351" width="16.316" height="11" rx="0" fill="#606060"/>
+<rect x="48" y="436" width="538.000" height="286" rx="14" fill="#0a0a0a" stroke="#333"/>
+<text x="68" y="474" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="28" font-weight="600" text-anchor="start">Node WASM</text>
+<text x="68" y="508" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">FringeBPE</text>
+<text x="566" y="508" fill="#b3df9b" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">115.3</text>
+<rect x="68" y="518" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="68" y="518" width="461.111" height="11" rx="0" fill="#b3df9b"/>
+<text x="68" y="557" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">npm tiktoken (WASM)</text>
+<text x="566" y="557" fill="#999" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">4.1</text>
+<rect x="68" y="567" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="68" y="567" width="16.288" height="11" rx="0" fill="#606060"/>
+<text x="68" y="606" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">gpt-tokenizer</text>
+<text x="566" y="606" fill="#999" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">34.3</text>
+<rect x="68" y="616" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="68" y="616" width="137.101" height="11" rx="0" fill="#606060"/>
+<text x="68" y="655" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">js-tiktoken</text>
+<text x="566" y="655" fill="#999" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">4.3</text>
+<rect x="68" y="665" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="68" y="665" width="16.996" height="11" rx="0" fill="#606060"/>
+<rect x="614" y="436" width="538.000" height="286" rx="14" fill="#0a0a0a" stroke="#333"/>
+<text x="634" y="474" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="28" font-weight="600" text-anchor="start">Browser WASM</text>
+<text x="634" y="508" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">FringeBPE</text>
+<text x="1132" y="508" fill="#b3df9b" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">135.0</text>
+<rect x="634" y="518" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="634" y="518" width="461.111" height="11" rx="0" fill="#b3df9b"/>
+<text x="634" y="557" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">npm tiktoken (WASM)</text>
+<text x="1132" y="557" fill="#999" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">6.6</text>
+<rect x="634" y="567" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="634" y="567" width="22.592" height="11" rx="0" fill="#606060"/>
+<text x="634" y="606" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">gpt-tokenizer</text>
+<text x="1132" y="606" fill="#999" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">46.0</text>
+<rect x="634" y="616" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="634" y="616" width="157.234" height="11" rx="0" fill="#606060"/>
+<text x="634" y="655" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">js-tiktoken</text>
+<text x="1132" y="655" fill="#999" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">2.4</text>
+<rect x="634" y="665" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="634" y="665" width="8.346" height="11" rx="0" fill="#606060"/>
+<rect x="48" y="750" width="538.000" height="188" rx="14" fill="#0a0a0a" stroke="#333"/>
+<text x="68" y="788" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="28" font-weight="600" text-anchor="start">Native C</text>
+<text x="68" y="822" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">FringeBPE</text>
+<text x="566" y="822" fill="#b3df9b" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">207.0</text>
+<rect x="68" y="832" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="68" y="832" width="461.111" height="11" rx="0" fill="#b3df9b"/>
+<text x="68" y="871" fill="#f5f5f5" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="22" font-weight="400" text-anchor="start">quicktok</text>
+<text x="566" y="871" fill="#999" font-family="ui-monospace,Menlo,monospace" font-size="26" font-weight="500" text-anchor="end">153.5</text>
+<rect x="68" y="881" width="498.000" height="11" rx="0" fill="#181818"/>
+<rect x="68" y="881" width="341.996" height="11" rx="0" fill="#606060"/>
+<text x="48" y="974" fill="#999" font-family="system-ui,-apple-system,Arial,sans-serif" font-size="20" font-weight="400" text-anchor="start">o200k_base · median · independent panel scales</text>
+</svg>

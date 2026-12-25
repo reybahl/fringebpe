@@ -8,6 +8,7 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 
 typedef struct {
@@ -71,6 +72,15 @@ static int valid_utf8(const uint8_t *s, size_t n) {
     return 1;
 }
 
+static uint64_t now_ns(void) {
+    struct timespec now;
+    if (clock_gettime(CLOCK_MONOTONIC, &now)) {
+        perror("clock_gettime");
+        exit(2);
+    }
+    return (uint64_t)now.tv_sec * UINT64_C(1000000000) + (uint64_t)now.tv_nsec;
+}
+
 int main(int argc, char **argv) {
     if (argc != 5 || (strcmp(argv[3], "ids") && strcmp(argv[3], "count"))) {
         fprintf(stderr, "usage: driver model.tkb nonempty.txt ids|count iterations\n");
@@ -113,6 +123,7 @@ int main(int argc, char **argv) {
     }
 
     size_t sum = 0;
+    uint64_t start = now_ns();
     for (size_t i = 0; i < (size_t)iterations; i++) {
         size_t count = tokenize(model.data, text.data, text.size, out, 0, 0);
         sum += count;
@@ -120,7 +131,11 @@ int main(int argc, char **argv) {
             sum += out[i % count];
         }
     }
-    printf("bytes %zu iterations %zu checksum %zu\n", text.size, (size_t)iterations, sum);
+    uint64_t elapsed = now_ns() - start;
+    double mean = (double)elapsed / (double)iterations;
+    double rate = elapsed ? (double)text.size * (double)iterations * 1000.0 / (double)elapsed : 0;
+    printf("bytes %zu iterations %zu checksum %zu mean_ns %.1f MB/s %.1f\n", text.size,
+           (size_t)iterations, sum, mean, rate);
     status = 0;
 done:
     free(out);

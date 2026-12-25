@@ -13,13 +13,3 @@ COPY (
            round(median(relative_to_gpt),3) AS vs_gpt_append
     FROM times GROUP BY ALL ORDER BY model,target,engine
 ) TO 'increments.csv' (HEADER);
-COPY (
-    SELECT model,engine,count(*) AS processes, round(median(load_ns)/1e6,3) AS load_ms,
-           round(median(first_ns)/1e6,3) AS first_ms,
-           round(median(load_ns+first_ns)/1e6,3) AS combined_ms,
-           round(median(pre_kib)/1024,2) AS before_mib,
-           round(median(load_kib)/1024,2) AS loaded_mib,
-           round(median(peak_kib)/1024,2) AS peak_mib
-    FROM read_csv('startup.csv',header=true)
-    GROUP BY ALL ORDER BY model,engine
-) TO 'memory.csv' (HEADER);

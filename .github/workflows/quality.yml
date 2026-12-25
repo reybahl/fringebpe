@@ -24,6 +24,9 @@ jobs:
         run: |
           sha256sum -c models.sha256
           uv sync --locked --python 3.12
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 22.23.4
       - name: Formatting, static analysis, type checking and ownership
         run: make quality
       - name: Run native memory checks for both scanners
@@ -34,13 +37,12 @@ jobs:
           for scanner in "" "-DASCII_DISPATCH"; do
             gcc -std=c11 -O1 -g -march=native -I. -no-pie -fno-omit-frame-pointer \
               -fsanitize=address,undefined -fno-sanitize-recover=all \
-              $scanner -DFRINGEBPE_TEST tests/*.c bpe.c -o native-test
+              $scanner -DFRINGEBPE_TEST -DFRINGEBPE_SANITIZER tests/*.c bpe.c -o native-test
             ./native-test
           done
       - name: Compare the C and CPython encoders with tiktoken
-        run: TEST_CPYTHON=1 make test
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
-        with:
-          node-version: 22.23.4
+        run: make test-full
+      - name: Failed benchmark outputs must not earn a speedup
+        run: make test-benchmarks
       - name: Check native Node and standalone WASM against Python tiktoken
         run: make test-js

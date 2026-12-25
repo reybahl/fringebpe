@@ -1,74 +1,39 @@
-# FringeBPE
+# FringeBPE for JavaScript
 
-Tokenize text into OpenAI-compatible IDs, count tokens, or keep a running count as a prompt grows. FringeBPE uses a C11 core with native Node-API binaries and a standalone WebAssembly fallback. Both vocabularies are bundled. There are no runtime dependencies, install scripts, or model downloads on first use in Node.
-
-## Node.js and Bun
-
-```sh
-npm install fringebpe
-# or
-bun add fringebpe
-```
-
-```js
-import { getEncoding } from "fringebpe";
-
-const enc = getEncoding("o200k_base");
-console.log(enc.backend);                 // "native" or "wasm"
-console.log(enc.encode("abcde"));         // [26682, 613]
-console.log(enc.count("Hello, world!"));  // 4
-
-const counter = enc.createCounter();
-counter.append("The cat");
-counter.append("s");
-console.log(counter.count());             // 2
-```
-
-The first call verifies and loads the requested model. Later calls reuse the encoder. Supported names are `o200k_base` and `cl100k_base`. TypeScript declarations are included.
-
-| Target | Native binaries |
-| --- | --- |
-| macOS | Apple Silicon and Intel |
-| Linux | ARM64 and x64 (glibc) |
-| Windows | x64 |
-
-Use Node 22.12+ or a current Bun release. If a native binary is absent or the runtime cannot load it, the default loader tries WASM. To force a backend, pass `"native"` or `"wasm"` as the second argument. Forced native mode reports load failures.
+Install with `npm install fringebpe`, `pnpm add fringebpe`, or `bun add fringebpe`. Node 22.12+ and current Bun use a native addon when available, with a standalone WASM fallback. Both models are bundled; no install scripts or model downloads are needed in Node. See the [quick start](../README.md#javascript).
 
 ## Browser
 
-Serve the package assets over HTTPS or localhost. A direct ES module import can load the matching WebAssembly binary and the selected vocabulary from the same package version.
-
-```html
-<script type="module">
-  import { loadEncoding } from "https://cdn.jsdelivr.net/npm/fringebpe@0.1.0/js/wasm.mjs";
-  const enc = await loadEncoding("cl100k_base");
-  console.log(enc.encode("Hello, world!")); // [9906, 11, 1917, 0]
-</script>
-```
-
-When bundling, copy the two `.tkb` files and `js/build/fringe.wasm` to a static directory, preserving those paths. Pass its absolute URL with a trailing slash.
+Serve the package assets over HTTPS or localhost:
 
 ```js
 import { loadEncoding } from "fringebpe/wasm";
 
-const assets = new URL("/assets/fringebpe/", location.href);
-const enc = await loadEncoding("o200k_base", assets);
+const enc = await loadEncoding(
+  "o200k_base",
+  new URL("/assets/fringebpe/", location.href)
+);
+console.log(enc.encode("Hello, world!"));
 ```
 
-Use a trusted source for the module and assets. The browser needs WebAssembly SIMD, Web Crypto and permission to compile WASM. The binary is about 9 KB. The selected model adds 6.91 MB for cl100k or 15.33 MB for o200k before compression. Encoding runs locally.
+Copy cl100k_base.tkb, o200k_base.tkb and js/build/fringe.wasm to that directory, preserving paths. Only the selected model is fetched and hash-checked. Browser use needs WebAssembly SIMD and Web Crypto. Code is about 9 KB; the uncompressed model is 6.91 MB for cl or 15.33 MB for o.
 
 ## API
 
-- `encode(text)` returns a new number array.
-- `encodeUint32(text)` returns a new Uint32Array that stays valid across later calls.
-- `encodeInto(text, target)` returns the number of IDs written. Supply a Uint32Array with at least one slot per UTF-8 byte. Only the returned prefix is valid. Discard output on error.
-- `count(text)` returns the token count without producing an ID list.
-- `createCounter()` returns an independent append-only counter. `append(chunk)` returns the new total, `count()` reads it and `reset()` clears the state. The unresolved tail is replayed, so long strings without a safe boundary can require a full recount. Adding text can leave the count unchanged or reduce it.
+| Method | Result |
+|---|---|
+| encode(text) | Fresh number array |
+| encodeUint32(text) | Owned Uint32Array, valid across later calls |
+| encodeInto(text, target) | IDs written; supply one Uint32 slot per UTF-8 byte |
+| count(text) | Count without an ID list |
+| createCounter() | Independent append-only counter: append(chunk), count(), reset() |
 
-These methods treat special-token literals as ordinary text by default. The encoder methods accept optional allow and deny bitmasks after their required arguments. Bits 0–4 correspond to endoftext, endofprompt, fim_prefix, fim_middle and fim_suffix. Only the first two apply to o200k. Denial takes precedence and throws. For example, `enc.encode("<|endoftext|>", 1)` recognizes the end-of-text marker. Use a deny mask of 31 to reject any registered marker.
+`getEncoding(name, "native" | "wasm" | "auto")` can select a backend; forced native mode reports load failures. Supported names are cl100k_base and o200k_base. TypeScript declarations are included.
 
-Each backend retains scratch space up to the largest request. Encoding is synchronous, so consider a worker for large inputs. JavaScript strings use UTF-8 with U+FFFD for unpaired surrogates. The package targets tiktoken 0.14.0 ordinary encoding. It does not decode tokens, apply chat templates, or estimate provider-specific billing.
+The counter keeps a safe prefix and replays the tail. An append may revisit the whole input and may leave the count unchanged or reduce it. It does not support arbitrary edits.
 
-## License
+Encoder methods and createCounter accept optional allow/deny masks, defaulting to ordinary text. Bits 0–4 select endoftext, endofprompt, fim_prefix, fim_middle and fim_suffix; only the first two apply to o. Denial takes precedence and throws.
 
-MIT. See LICENSE and NOTICE.txt for the project license and the bundled data notices.
+Strings use UTF-8 with U+FFFD for unpaired surrogates. Calls are synchronous and retain scratch space up to the largest request; use a worker for large inputs. Discard partial encodeInto output on error.
+
+No decoding, chat templates or provider billing estimates. [Benchmarks and reproduction](../benchmarks/results/README.md). MIT; see the packaged LICENSE and NOTICE.txt.

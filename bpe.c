@@ -66,9 +66,7 @@ static inline Model view(const void *data) {
                    b + h->classes,
                    (const void *)(b + h->runs)};
 }
-#ifdef WALK
-#include "walk.h"
-#else
+
 static inline int compatible(Model m, u32 a, u32 b) {
     // Split the column into 2/4/4/6 bits. Each leaf bit marks a conflict.
     u32 x = m.tok[a].row, y = m.tok[b].col;
@@ -78,7 +76,7 @@ static inline int compatible(Model m, u32 a, u32 b) {
     u32 leaf = m.mid[16 * block + ((y >> 6) & 15)];
     return !((m.masks[leaf] >> (y & 63)) & 1);
 }
-#endif
+
 int pair_ok(const void *data, u32 a, u32 b) {
     Model m = view(data);
     return a < m.h->vocab && b < m.h->vocab && compatible(m, a, b);
@@ -86,14 +84,13 @@ int pair_ok(const void *data, u32 a, u32 b) {
 
 static inline u32 longest(Model m, const u8 *s, const u8 *end) {
     Edge e;
-#ifndef NO_TWO
     if (end - s >= 2) {
         const Edge *fast = (const void *)((const u8 *)m.h + m.h->meta - 65536 * 8);
         e = fast[256u * s[0] + s[1]];
         s += 2;
-    } else
-#endif
+    } else {
         e = m.trie[m.h->root + *s++];
+    }
     while ((e.tag_base >> 8) && s < end) {
         u8 c = *s++;
         Edge next = m.trie[(e.tag_base >> 8) + c];
@@ -152,7 +149,6 @@ static size_t suffix_dp(Model m, const u8 *s, size_t n, u32 *out, u32 *first) {
 }
 
 static inline size_t piece(Model m, const u8 *s, size_t n, u32 *out) {
-#ifndef NO_RUN
     if (n >= 4 * MAX_TOKEN_BYTES && s[0] == s[1] && !memcmp(s, s + 1, n - 1)) {
         u32 id = m.runs[*s], width = length(m, id), head;
         size_t reps = (n - 2 * MAX_TOKEN_BYTES) / width, tail = n - reps * width;
@@ -166,8 +162,6 @@ static inline size_t piece(Model m, const u8 *s, size_t n, u32 *out) {
             return reps + cnt;
         }
     }
-#endif
-#ifndef NO_GREEDY
     const u8 *p = s, *end = s + n;
     u32 hit = longest(m, p, end), a = hit & ID_MASK;
     if (out) {
@@ -189,9 +183,6 @@ static inline size_t piece(Model m, const u8 *s, size_t n, u32 *out) {
         a = b;
     }
     return k;
-#else
-    return suffix_dp(m, s, n, out, NULL);
-#endif
 }
 
 size_t raw_piece(const void *data, const u8 *s, size_t n, u32 *out) {

@@ -13,7 +13,7 @@ import tiktoken
 corpus, out = map(Path, sys.argv[1:3])
 assert sys.byteorder == "little" and tiktoken.__version__ == "0.14.0"
 out.mkdir(exist_ok=True, parents=True)
-manifest = json.loads(Path("release/scale/manifest.json").read_text())
+manifest = json.loads(Path("benchmarks/scale/manifest.json").read_text())
 
 
 def emit(key, texts, enc):

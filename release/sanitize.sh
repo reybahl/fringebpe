@@ -1,27 +1,22 @@
 #!/bin/bash
-# Linux GCC, with the official vocabularies in tiktoken's local cache.
+# Check the core's exact-size buffers and both scanner paths. No corpora required.
 set -euo pipefail
-export TEST_CPYTHON=1 PYTHONMALLOC=malloc
-export PYTHONPATH="$PWD:$PWD/release${PYTHONPATH:+:$PYTHONPATH}"
-export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1:strict_string_checks=1
-export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
-ext=$(python3-config --extension-suffix)
-asan=$(gcc -print-file-name=libasan.so)
-flags=(-I. -g -O1 -march=native -std=c11 -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all)
-for variant in baseline ascii; do
-  flag=""
-  if [[ "$variant" = ascii ]]; then flag=-DASCII_DISPATCH; fi
-  echo "$variant $(gcc -dumpfullversion) ASan+UBSan+LSan"
-  gcc "${flags[@]}" $flag -no-pie -DFRINGEBPE_TEST bpe.c tests/*.c -o native-test
-  ./native-test
-  gcc "${flags[@]}" $flag -shared -fPIC bpe.c -o lab.so
-  gcc "${flags[@]}" $flag -shared -fPIC $(python3-config --includes) bpe.c release/pyfringe.c -o "fringebpe$ext"
-  CHECK_LSAN=1 LD_PRELOAD="$asan" python tests/ownership.py
-  # CPython and third-party modules retain allocations at process shutdown.
-  # Run leak checks above in isolation and the full reference suite under ASan/UBSan.
-  for suite in 'check.py --unicode' incremental.py release/adversarial.py; do
-    echo "$suite"
-    ASAN_OPTIONS=detect_leaks=0:halt_on_error=1:strict_string_checks=1 LD_PRELOAD="$asan" python $suite
-  done
+cd "$(dirname "$0")/.."
+if [[ $(uname) != Linux ]]; then
+  echo 'Run memory sanitizers on Linux/CI. Current Apple ASan runtimes can deadlock before main().' >&2
+  exit 2
+fi
+compiler=${CC:-cc}
+folder=.scratch/sanitizers
+mkdir -p "$folder"
+flags=(-std=c11 -O1 -g -I. -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all)
+flags+=(-no-pie)
+export ASAN_OPTIONS="${ASAN_OPTIONS:-detect_leaks=1:halt_on_error=1}"
+export UBSAN_OPTIONS="${UBSAN_OPTIONS:-halt_on_error=1:print_stacktrace=1}"
+for scanner in baseline ascii; do
+  compile_flags=("${flags[@]}")
+  if [[ $scanner == ascii ]]; then compile_flags+=(-DASCII_DISPATCH); fi
+  "$compiler" "${compile_flags[@]}" -DFRINGEBPE_TEST -DFRINGEBPE_SANITIZER bpe.c tests/*.c -o "$folder/$scanner"
+  "$folder/$scanner"
 done
-echo 'PASS both builds'
+echo 'Core bounds, merge, scanner and streaming checks passed under ASan/UBSan.'

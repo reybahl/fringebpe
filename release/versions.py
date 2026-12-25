@@ -47,7 +47,7 @@ def check_new(value: str, npm: dict, pypi: dict) -> None:
 
 
 if __name__ == "__main__":
-    py = tomllib.loads(Path("release/pypi/pyproject.toml").read_text())["project"]
+    py = tomllib.loads(Path("python/pyproject.toml").read_text())["project"]
     js = json.loads(Path("js/package.json").read_text())
     tag = sys.argv[1] if len(sys.argv) > 1 else ""
     value = version(py, js, tag)
