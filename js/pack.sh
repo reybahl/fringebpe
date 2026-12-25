@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 artifacts=${1:?Provide the directory downloaded from the npm prebuilds workflow}
 dest=$(mktemp -d "${TMPDIR:-/tmp}/fringebpe-npm.XXXXXXXX")
 mkdir -p "$dest/js/build"
-cp LICENSE LICENSE-*.txt NOTICE.txt js/README.md bpe.c bpe.h cl100k_base.tkb o200k_base.tkb "$dest/"
+cp LICENSE third_party/LICENSE-*.txt NOTICE.txt js/README.md bpe.c bpe.h cl100k_base.tkb o200k_base.tkb "$dest/"
 cp js/{api.mjs,index.mjs,index.d.mts,wasm.mjs,wasm.d.mts,addon.c} "$dest/js/"
 cp "$artifacts/wasm-and-fixtures/fringe.wasm" "$dest/js/build/"
 for target in linux-arm64 linux-x64 darwin-arm64 darwin-x64 win32-x64; do

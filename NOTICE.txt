@@ -1,5 +1,8 @@
 FringeBPE uses precompiled tables derived from the following resources.
 
+Third-party license files are in third_party/ in this repository and
+alongside NOTICE.txt in distributed packages.
+
 OpenAI tiktoken 0.14.0 encoding definitions and mergeable ranks
 https://github.com/openai/tiktoken
 https://openaipublic.blob.core.windows.net/encodings/cl100k_base.tiktoken

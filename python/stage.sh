@@ -5,6 +5,6 @@ cd "$(dirname "$0")/.."
 dest=${1:?expected an unused staging directory}
 mkdir -p "$(dirname "$dest")"
 mkdir "$dest" "$dest/fringebpe"
-cp bpe.c bpe.h LICENSE LICENSE-*.txt NOTICE.txt python/{pyfringe.c,MANIFEST.in,README.md,setup.py,pyproject.toml} "$dest/"
+cp bpe.c bpe.h LICENSE third_party/LICENSE-*.txt NOTICE.txt python/{pyfringe.c,MANIFEST.in,README.md,setup.py,pyproject.toml} "$dest/"
 cp -L python/fringebpe/{__init__.py,_core.pyi,py.typed} cl100k_base.tkb o200k_base.tkb "$dest/fringebpe/"
 (cd "$dest/fringebpe" && shasum -a 256 -c -) <models.sha256
