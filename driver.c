@@ -1,4 +1,5 @@
 // POSIX benchmark driver for trusted TKB2 images. Validate text before timing.
+#define _POSIX_C_SOURCE 200809L
 #include "bpe.h"
 #include <errno.h>
 #include <fcntl.h>
