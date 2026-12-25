@@ -58,6 +58,8 @@ The library encodes and counts; it does not decode IDs, apply chat templates, or
 
 On the o200k SWE-smith workload: **5.31× vs Python tiktoken**, **29.6× vs npm tiktoken / 3.45× vs gpt-tokenizer** in native Node, and **3.07× vs gpt-tokenizer** in Chrome.
 
+With cl100k_base, the same workload reached **8.65× vs Python tiktoken**. The browser WASM binary is **8.9 KB**, with model files shipped separately.
+
 [Results, conditions, raw data, and reproduction](benchmarks/results/README.md). These are separate runtime/API comparisons, not a ranking of runtimes.
 
 ## Build, test, benchmark
